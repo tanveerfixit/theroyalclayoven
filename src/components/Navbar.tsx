@@ -39,6 +39,8 @@ export const Navbar: React.FC<NavbarProps> = ({
       } catch (e) {
         console.error('Failed to parse user', e);
       }
+    } else {
+      setUser(null);
     }
   };
 

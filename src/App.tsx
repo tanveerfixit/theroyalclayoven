@@ -98,7 +98,7 @@ export default function App() {
     },
     disabled: hasUserSession || isAdminView,
     auto_select: true,
-    use_fedcm_for_prompt: false
+    use_fedcm_for_prompt: true
   });
 
   const [businessInfo, setBusinessInfo] = React.useState({

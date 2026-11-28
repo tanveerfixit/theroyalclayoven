@@ -40,7 +40,8 @@ app.use(helmet({
       ],
       styleSrc: [
         "'self'",
-        "'unsafe-inline'"
+        "'unsafe-inline'",
+        "https://accounts.google.com"
       ],
       imgSrc: [
         "'self'",
@@ -72,7 +73,9 @@ app.use(helmet({
       upgradeInsecureRequests: [],
     },
   },
-  crossOriginEmbedderPolicy: false
+  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+  crossOriginEmbedderPolicy: false,
+  referrerPolicy: { policy: 'no-referrer-when-downgrade' }
 }));
 app.use(compression());
 app.use(cors({
