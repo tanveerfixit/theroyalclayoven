@@ -6,6 +6,7 @@
 import React from 'react';
 import { ChefHat, ShoppingBag, Calendar, Phone, Clock, MapPin, ArrowRight, ShieldCheck, Heart, Sparkles, X, Check, CheckCircle, Utensils, User, Mail } from 'lucide-react';
 import { MENU_ITEMS } from '../data/menu';
+import { BottomSheetDialog } from './BottomSheetDialog';
 
 interface HomeViewProps {
   setCurrentTab: (tab: string) => void;
@@ -292,6 +293,8 @@ Gajar Ka Halwa | Traditional sweet carrot dessert.`);
     }
   }, [availableTimeSlots, eventTimeSlot]);
 
+  const [isFestiveBookingOpen, setIsFestiveBookingOpen] = React.useState(false);
+
   // Direct Dine-in Table Booking submission
   const handleDirectDineInBooking = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -379,344 +382,354 @@ Gajar Ka Halwa | Traditional sweet carrot dessert.`);
   return (
     <div className="pb-20 animate-fade-in" id="home-view">
       
-      {/* Order-First Mobile Hero Section */}
-      <section className="relative bg-brand-dark text-brand-beige px-4 py-10 sm:px-6 sm:py-16 lg:px-8 lg:py-24 overflow-hidden">
-        <div className="absolute inset-0 opacity-25 pointer-events-none mix-blend-overlay">
-          <img 
-            src={optimizeUnsplashUrl(imageHeroBg, 1200)} 
-            alt="The Royal Clay Oven Charcoal Tandoor" 
-            className="w-full h-full object-cover"
-            referrerPolicy="no-referrer"
-            fetchPriority="high"
-          />
-        </div>
-        <div className="absolute inset-0 bg-gradient-to-t from-brand-dark/95 via-brand-dark/75 to-brand-dark/55" />
-        
-        {/* Hero Narrative */}
-        <div className="relative z-10 max-w-4xl mx-auto text-center space-y-4 sm:space-y-6">
-          <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/15 px-3.5 py-1.5 rounded-full">
-            <span className="w-2 h-2 rounded-full bg-brand-accent animate-ping" />
-            <span className="text-[11px] sm:text-xs tracking-wider text-brand-beige uppercase font-semibold">
-              Shannon, Co. Clare &bull; Charcoal Tandoor
-            </span>
-          </div>
-
-          <h1 className="font-serif text-3xl sm:text-5xl md:text-6xl font-bold text-white tracking-tight leading-[1.1] text-balance drop-shadow-sm">
-            Flame, Smoke &amp; Tradition
-          </h1>
-
-          <p className="font-sans text-sm sm:text-base md:text-lg text-brand-beige/90 max-w-2xl mx-auto font-normal leading-relaxed">
-            Authentic 100% Halal charcoal clay-oven cuisine. Freshly marinated kebabs, slow-cooked curries, and blistered naan breads fired to order.
-          </p>
-
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-3 pt-2">
-            <button
-              type="button"
-              id="hero-order-btn"
-              onClick={() => setCurrentTab('takeaway')}
-              className="w-full sm:w-auto bg-brand-accent text-white px-8 py-3.5 text-sm font-bold tracking-wider uppercase hover:bg-amber-600 transition-all duration-200 rounded-full shadow-lg active:scale-[0.98] flex items-center justify-center group cursor-pointer min-h-[48px]"
-            >
-              <span>Order Takeaway / Delivery</span>
-              <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setCurrentTab('booking')}
-              className="w-full sm:w-auto bg-white/10 hover:bg-white/20 text-white border border-white/20 px-7 py-3.5 text-sm font-bold tracking-wider uppercase transition-all duration-200 rounded-full active:scale-[0.98] flex items-center justify-center cursor-pointer min-h-[48px] backdrop-blur-xs"
-            >
-              <Calendar className="w-4 h-4 mr-2" />
-              <span>Book a Table</span>
-            </button>
-          </div>
-
-          {/* Compact Trust & Offer Strip */}
-          <div className="pt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[11px] sm:text-xs text-brand-beige/80 font-medium">
-            <span>✓ 100% Halal</span>
-            <span>&bull;</span>
-            <span>~35m Collection</span>
-            <span>&bull;</span>
-            <span className="text-amber-300 font-semibold">10% OFF €15+ (10CLAYOVEN)</span>
-          </div>
-        </div>
-      </section>
-
-      {/* Dynamic Festive / Special Offer Section (Dine-In Exclusive) */}
-      {festiveEnabled && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-12 animate-fade-in" id="festive-event-section">
-          <div className="relative border border-amber-500/35 bg-gradient-to-br from-stone-950 via-emerald-950 to-stone-950 shadow-xl overflow-hidden rounded-2xl">
-            
-            {/* Top Festive Badge */}
-            <div className="absolute top-0 right-0 z-20 bg-gradient-to-r from-amber-600 to-amber-500 text-white text-[10px] sm:text-xs uppercase tracking-wider px-4 py-1.5 font-bold flex items-center gap-1.5 shadow-md rounded-bl-xl">
-              <Sparkles className="w-3.5 h-3.5 animate-pulse text-amber-200" />
-              <span>Dine-In Exclusive Event</span>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 p-4 sm:p-8 lg:p-10 items-stretch">
+      {/* Primary Hero: Compact Full-Width Festive Showcase (with Bottom-Sheet Booking) when enabled */}
+      {festiveEnabled ? (
+        <section
+          className="relative w-full bg-gradient-to-br from-brand-dark via-[#1E2420] to-brand-dark text-brand-beige border-b border-brand-dark/20 overflow-hidden animate-fade-in"
+          id="festive-event-section"
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 lg:py-12">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
               
-              {/* Left Column: Dish Image Showcase */}
-              <div className="lg:col-span-5 flex flex-col justify-between space-y-4">
-                <div className="relative group overflow-hidden rounded-xl border border-amber-500/30 bg-black shadow-lg aspect-4/3 sm:aspect-auto sm:h-full min-h-[240px]">
+              {/* Left Column: Clean Platter Photograph */}
+              <div className="lg:col-span-5">
+                <div className="relative group overflow-hidden rounded-2xl border border-white/15 bg-black shadow-2xl aspect-[16/10] sm:aspect-[4/3]">
                   <img
                     src={imageFestiveBanner || '/christmas-platter.webp'}
                     alt={festiveHeader || 'Christmas Platter for Two'}
+                    fetchPriority="high"
                     className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent pointer-events-none" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent pointer-events-none" />
                   
-                  {/* Photo Overlays */}
-                  <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white">
-                    <span className="bg-amber-500/90 text-stone-950 font-mono text-[10px] sm:text-xs font-bold uppercase px-2.5 py-1 tracking-wider backdrop-blur-sm">
-                      DINE-IN ONLY &bull; {festiveSubheader || 'FRI 25 – SUN 27'}
-                    </span>
-                    {hasPrice && (
-                      <span className="bg-black/80 border border-amber-500/50 text-amber-400 font-serif font-black text-sm sm:text-base px-3 py-1">
-                        &euro;{parsedPrice.toFixed(2)} (FOR 2)
+                  {hasPrice && (
+                    <div className="absolute bottom-3 right-3">
+                      <span className="bg-black/80 backdrop-blur-sm border border-amber-400/50 text-amber-300 font-serif font-extrabold text-sm sm:text-base px-3.5 py-1.5 rounded-full tabular-nums shadow-md">
+                        &euro;{parsedPrice.toFixed(2)} &bull; For 2
                       </span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Operating Hours Callout */}
-                <div className="bg-black/40 border border-emerald-500/20 p-3 font-mono text-xs text-emerald-200 flex flex-col sm:flex-row items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                    <span><strong>Fri &amp; Sat:</strong> 12:00 PM – 9:00 PM</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                    <span><strong>Sunday:</strong> 1:00 PM – 5:00 PM</span>
-                  </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
-              {/* Right Column: Menu Details & Direct Table Booking */}
-              <div className="lg:col-span-7 flex flex-col justify-between space-y-4">
-                
-                {/* Header Information */}
-                <div className="space-y-1.5">
-                  <span className="font-mono text-xs tracking-widest text-amber-400 uppercase font-bold flex items-center gap-1.5">
-                    <Utensils className="w-3.5 h-3.5" />
-                    <span>DINE-IN CELEBRATION &bull; TABLE RESERVATION REQUIRED</span>
+              {/* Right Column: Clean Editorial Copy + Dominant Order CTA & Platter Booking Trigger */}
+              <div className="lg:col-span-7 space-y-4 sm:space-y-5">
+                <div className="space-y-2">
+                  <span className="text-[11px] sm:text-xs tracking-wider text-amber-300 uppercase font-bold inline-flex items-center gap-1.5">
+                    <Utensils className="w-3.5 h-3.5 shrink-0" />
+                    <span>Seasonal Dine-In Special &bull; {festiveSubheader || 'Fri 25 – Sun 27'}</span>
                   </span>
-                  <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight uppercase">
-                    {festiveHeader || 'CHRISTMAS PLATTER FOR TWO'}
-                  </h2>
-                  <p className="text-xs sm:text-sm text-emerald-100/90 leading-relaxed font-light">
-                    A festive feast made for sharing! Join us in our dining hall to enjoy our signature flame-grilled tandoor selection, aromatics curries, and warm dessert served fresh to your table.
+                  <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-white tracking-tight leading-[1.1] text-balance">
+                    {festiveHeader || 'Christmas Platter for Two'}
+                  </h1>
+                  <p className="text-sm sm:text-base text-brand-beige/85 leading-relaxed max-w-xl">
+                    Signature charcoal tandoor skewers, aromatic curries, fresh naan, and dessert served hot to your table.
                   </p>
                 </div>
 
-                {/* Platter Item List (Single clean div with compact padding & margins) */}
-                <div className="bg-black/35 border border-emerald-800/40 p-3 sm:p-3.5 rounded-none text-xs text-stone-200">
-                  <div className="flex items-center justify-between pb-1.5 mb-2 border-b border-emerald-800/40">
-                    <span className="font-serif text-xs sm:text-sm font-bold text-amber-300 uppercase tracking-wide">
-                      WHAT&#39;S INCLUDED IN THE PLATTER
-                    </span>
-                    <span className="font-mono text-[10px] sm:text-xs text-emerald-300">
-                      Serves 2 Guests &bull; Dine-In Feast
-                    </span>
-                  </div>
-                  
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 leading-snug">
-                    {parsedFestiveItems.map((item, idx) => (
-                      <div key={idx} className="flex items-baseline gap-1.5">
-                        <span className="text-amber-400 font-bold shrink-0">&bull;</span>
-                        <div className="text-[11px] sm:text-xs">
-                          <strong className="text-white font-semibold">{item.name}</strong>
-                          {item.description && (
-                            <span className="text-emerald-200/80 font-normal"> &ndash; {item.description}</span>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Direct Dine-In Table Booking Form */}
-                <div className="bg-stone-900/95 border border-amber-500/35 p-3.5 sm:p-4 space-y-3" id="festive-booking-form">
-                  
-                  {bookingSuccess ? (
-                    <div className="p-4 bg-emerald-950/80 border border-emerald-500/50 space-y-3 text-center animate-fade-in">
-                      <div className="w-10 h-10 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto border border-emerald-500/40">
-                        <CheckCircle className="w-6 h-6" />
-                      </div>
-                      <h4 className="font-serif text-lg sm:text-xl font-bold text-white">
-                        Table Reservation Request Received!
-                      </h4>
-                      <p className="font-mono text-xs text-amber-400 font-bold">
-                        Booking Reference: {bookingSuccess.id}
-                      </p>
-                      <p className="text-xs text-emerald-100 max-w-md mx-auto leading-relaxed">
-                        Thank you, <strong>{bookingSuccess.name}</strong>! Your table for the <strong>Christmas Platter for Two</strong> is booked for <strong>{bookingSuccess.day} at {bookingSuccess.time}</strong> ({bookingSuccess.guests} Guests).
-                      </p>
-                      <p className="text-[11px] text-emerald-300 font-mono">
-                        A confirmation receipt has been sent to <strong>{bookingSuccess.email}</strong>.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setBookingSuccess(null)}
-                        className="mt-2 text-xs font-mono uppercase tracking-wider text-amber-400 hover:text-white underline underline-offset-4 cursor-pointer"
-                      >
-                        Book Another Table
-                      </button>
+                {/* Compact Platter Highlights (clean, no heavy nested box) */}
+                <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs sm:text-sm text-brand-beige/90 border-y border-white/10 py-3.5">
+                  {parsedFestiveItems.map((item, idx) => (
+                    <div key={idx} className="flex items-center gap-2 min-w-0">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
+                      <span className="truncate font-medium text-white">{item.name}</span>
                     </div>
-                  ) : (
-                    <form onSubmit={handleDirectDineInBooking} className="space-y-3">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-white/10 pb-2">
-                        <span className="font-mono text-xs text-amber-400 font-bold uppercase tracking-wider flex items-center gap-1.5">
-                          <Calendar className="w-3.5 h-3.5" />
-                          <span>BOOK YOUR DINE-IN TABLE FOR THE PLATTER</span>
-                        </span>
-                        <span className="font-mono text-[11px] text-stone-300">
-                          Price: <strong className="text-amber-400 text-xs sm:text-sm">&euro;{parsedPrice.toFixed(2)}</strong> (for 2)
-                        </span>
-                      </div>
-
-                      {/* Step 1: Day Picker */}
-                      <div className="space-y-1">
-                        <label className="block font-mono text-[10px] sm:text-[11px] uppercase tracking-wider text-stone-300 font-medium">
-                          1. Select Feast Day:
-                        </label>
-                        <div className="grid grid-cols-3 gap-2">
-                          {(['Friday 25th', 'Saturday 26th', 'Sunday 27th'] as const).map((day) => {
-                            const isSelected = eventDay === day;
-                            return (
-                              <button
-                                key={day}
-                                type="button"
-                                onClick={() => setEventDay(day)}
-                                className={`py-1.5 px-2 text-center font-mono text-xs font-bold uppercase transition-all border cursor-pointer ${
-                                  isSelected
-                                    ? 'bg-amber-500 text-stone-950 border-amber-400 shadow-md scale-[1.02]'
-                                    : 'bg-stone-950 text-stone-300 border-white/10 hover:border-amber-500/50 hover:bg-stone-800'
-                                }`}
-                              >
-                                <span>{day}</span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      {/* Step 2: Time Slot & Party Size */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <div className="space-y-1">
-                          <label className="block font-mono text-[10px] sm:text-[11px] uppercase tracking-wider text-stone-300 font-medium">
-                            2. Preferred Time Slot:
-                          </label>
-                          <select
-                            value={eventTimeSlot}
-                            onChange={(e) => setEventTimeSlot(e.target.value)}
-                            className="w-full bg-stone-950 border border-amber-500/40 text-white font-mono text-xs py-2 px-2.5 focus:outline-none focus:border-amber-400 cursor-pointer"
-                          >
-                            {availableTimeSlots.map((slot) => (
-                              <option key={slot.value} value={slot.value} className="bg-stone-900 text-white">
-                                {slot.label} ({eventDay})
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="block font-mono text-[10px] sm:text-[11px] uppercase tracking-wider text-stone-300 font-medium">
-                            3. Party Size (Guests):
-                          </label>
-                          <select
-                            value={bookingGuests}
-                            onChange={(e) => setBookingGuests(parseInt(e.target.value) || 2)}
-                            className="w-full bg-stone-950 border border-amber-500/40 text-white font-mono text-xs py-2 px-2.5 focus:outline-none focus:border-amber-400 cursor-pointer"
-                          >
-                            <option value={2}>2 Guests (1 Platter)</option>
-                            <option value={3}>3 Guests</option>
-                            <option value={4}>4 Guests (2 Platters)</option>
-                            <option value={5}>5 Guests</option>
-                            <option value={6}>6 Guests (3 Platters)</option>
-                            <option value={8}>8+ Guests (Group)</option>
-                          </select>
-                        </div>
-                      </div>
-
-                      {/* Step 3: Contact Details (Name, Email, Mobile) */}
-                      <div className="space-y-1 pt-1 border-t border-white/10">
-                        <label className="block font-mono text-[10px] sm:text-[11px] uppercase tracking-wider text-stone-300 font-medium">
-                          4. Your Contact Details (for confirmation):
-                        </label>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                          <div className="relative">
-                            <User className="w-3.5 h-3.5 text-amber-400 absolute left-2.5 top-2.5 pointer-events-none" />
-                            <input
-                              type="text"
-                              required
-                              value={bookingName}
-                              onChange={(e) => setBookingName(e.target.value)}
-                              placeholder="Full Name"
-                              className="w-full bg-stone-950 border border-amber-500/30 text-white font-sans text-xs py-2 pl-8 pr-2.5 placeholder:text-stone-500 focus:outline-none focus:border-amber-400"
-                            />
-                          </div>
-
-                          <div className="relative">
-                            <Mail className="w-3.5 h-3.5 text-amber-400 absolute left-2.5 top-2.5 pointer-events-none" />
-                            <input
-                              type="email"
-                              required
-                              value={bookingEmail}
-                              onChange={(e) => setBookingEmail(e.target.value)}
-                              placeholder="Email Address"
-                              className="w-full bg-stone-950 border border-amber-500/30 text-white font-sans text-xs py-2 pl-8 pr-2.5 placeholder:text-stone-500 focus:outline-none focus:border-amber-400"
-                            />
-                          </div>
-
-                          <div className="relative">
-                            <Phone className="w-3.5 h-3.5 text-amber-400 absolute left-2.5 top-2.5 pointer-events-none" />
-                            <input
-                              type="tel"
-                              required
-                              value={bookingPhone}
-                              onChange={(e) => setBookingPhone(e.target.value)}
-                              placeholder="Mobile Number"
-                              className="w-full bg-stone-950 border border-amber-500/30 text-white font-sans text-xs py-2 pl-8 pr-2.5 placeholder:text-stone-500 focus:outline-none focus:border-amber-400"
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Error Banner */}
-                      {bookingError && (
-                        <div className="p-2 bg-red-950/80 border border-red-500/40 text-red-200 text-xs font-mono">
-                          {bookingError}
-                        </div>
-                      )}
-
-                      {/* Action Button */}
-                      <div className="pt-1">
-                        <button
-                          type="submit"
-                          disabled={isSubmittingBooking}
-                          className="w-full bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-stone-950 py-3 px-5 font-mono text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-200 shadow-lg hover:shadow-amber-500/20 active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
-                        >
-                          {isSubmittingBooking ? (
-                            <span>Submitting Reservation...</span>
-                          ) : (
-                            <>
-                              <Calendar className="w-4 h-4" />
-                              <span>Book Table for Dine-In Platter</span>
-                            </>
-                          )}
-                        </button>
-                        <p className="text-[10px] font-mono text-stone-400 text-center mt-1.5">
-                          Instant email confirmation dispatched. No deposit or advance card payment required.
-                        </p>
-                      </div>
-
-                    </form>
-                  )}
-
+                  ))}
                 </div>
 
+                {/* Clear, Dominant Action Row */}
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    id="hero-order-btn"
+                    onClick={() => setCurrentTab('takeaway')}
+                    className="sm:flex-1 bg-brand-accent hover:bg-[#b54e29] text-white px-7 py-3.5 text-sm font-bold uppercase tracking-wider rounded-full shadow-[0_8px_24px_rgba(200,90,50,0.4)] active:scale-[0.98] transition-all flex items-center justify-center gap-2 min-h-[52px] cursor-pointer"
+                  >
+                    <ShoppingBag className="w-4 h-4 shrink-0" />
+                    <span>Order Takeaway / Delivery</span>
+                    <ArrowRight className="w-4 h-4 shrink-0" />
+                  </button>
+
+                  <button
+                    type="button"
+                    id="open-festive-booking-btn"
+                    onClick={() => setIsFestiveBookingOpen(true)}
+                    className="bg-amber-400 hover:bg-amber-300 text-stone-950 px-6 py-3.5 text-sm font-bold uppercase tracking-wider rounded-full shadow-md active:scale-[0.98] transition-all flex items-center justify-center gap-2 min-h-[52px] shrink-0 cursor-pointer"
+                  >
+                    <Calendar className="w-4 h-4 shrink-0" />
+                    <span>Book Platter Table</span>
+                  </button>
+                </div>
+
+                {/* Subtle Dine-In Timings Footer */}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] sm:text-xs text-brand-beige/70">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5 text-amber-400" />
+                    Fri &amp; Sat: 12:00 PM – 9:00 PM
+                  </span>
+                  <span>&bull;</span>
+                  <span>Sun: 1:00 PM – 5:00 PM</span>
+                  <span>&bull;</span>
+                  <span>100% Halal</span>
+                </div>
               </div>
 
             </div>
+          </div>
 
+          {/* Platter Table Booking Bottom Sheet (keeps hero compact and booking effortless) */}
+          <BottomSheetDialog
+            open={isFestiveBookingOpen}
+            onClose={() => setIsFestiveBookingOpen(false)}
+            titleId="festive-booking-sheet-title"
+            eyebrow={`Dine-In Special • €${parsedPrice.toFixed(2)} for 2`}
+            title={festiveHeader || 'Christmas Platter for Two'}
+            subtitle="Reserve your table for the platter — no deposit required."
+            footer={
+              bookingSuccess ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBookingSuccess(null);
+                    setIsFestiveBookingOpen(false);
+                  }}
+                  className="w-full bg-brand-dark hover:bg-brand-accent text-white py-3.5 px-6 text-sm font-bold uppercase tracking-wider rounded-full min-h-[48px] transition-colors"
+                >
+                  Done
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  form="festive-platter-booking-form"
+                  disabled={isSubmittingBooking}
+                  className="w-full bg-brand-accent hover:bg-brand-dark disabled:opacity-50 text-white py-3.5 px-6 text-sm font-bold uppercase tracking-wider rounded-full min-h-[48px] shadow-sm active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Calendar className="w-4 h-4" />
+                  <span>{isSubmittingBooking ? 'Submitting Reservation...' : 'Confirm Platter Table'}</span>
+                </button>
+              )
+            }
+          >
+            {bookingSuccess ? (
+              <div className="p-5 bg-emerald-50 border border-emerald-200 rounded-2xl space-y-3 text-center">
+                <div className="w-12 h-12 bg-emerald-600 text-white rounded-full flex items-center justify-center mx-auto">
+                  <CheckCircle className="w-6 h-6" />
+                </div>
+                <h2 className="font-serif text-xl font-bold text-brand-dark">
+                  Reservation Request Received!
+                </h2>
+                <p className="font-mono text-xs text-brand-accent font-bold">
+                  Reference: {bookingSuccess.id}
+                </p>
+                <p className="text-sm text-brand-muted leading-relaxed">
+                  Thank you, <strong className="text-brand-dark">{bookingSuccess.name}</strong>! Your table for <strong className="text-brand-dark">{bookingSuccess.day} at {bookingSuccess.time}</strong> ({bookingSuccess.guests} Guests) has been received.
+                </p>
+                <p className="text-xs text-emerald-700 font-medium">
+                  Confirmation email sent to {bookingSuccess.email}
+                </p>
+              </div>
+            ) : (
+              <form id="festive-platter-booking-form" onSubmit={handleDirectDineInBooking} className="space-y-4">
+                {/* Day Picker */}
+                <div className="space-y-1.5">
+                  <span className="block text-xs font-bold text-brand-dark">
+                    1. Select Feast Day
+                  </span>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(['Friday 25th', 'Saturday 26th', 'Sunday 27th'] as const).map((day) => {
+                      const isSelected = eventDay === day;
+                      return (
+                        <button
+                          key={day}
+                          type="button"
+                          onClick={() => setEventDay(day)}
+                          className={`py-2.5 px-2 text-center text-xs font-bold transition-all border rounded-xl min-h-[44px] active:scale-95 cursor-pointer ${
+                            isSelected
+                              ? 'bg-brand-dark text-white border-brand-dark shadow-xs'
+                              : 'bg-white text-brand-dark border-brand-dark/15 hover:border-brand-accent'
+                          }`}
+                        >
+                          {day}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Time & Party Size */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label htmlFor="festive-time-slot" className="block text-xs font-bold text-brand-dark">
+                      2. Preferred Time
+                    </label>
+                    <select
+                      id="festive-time-slot"
+                      name="eventTimeSlot"
+                      value={eventTimeSlot}
+                      onChange={(e) => setEventTimeSlot(e.target.value)}
+                      className="w-full bg-white border border-brand-dark/15 text-brand-dark text-base py-2.5 px-3 rounded-xl min-h-[48px] focus:outline-none focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/15"
+                    >
+                      {availableTimeSlots.map((slot) => (
+                        <option key={slot.value} value={slot.value}>
+                          {slot.label} ({eventDay})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label htmlFor="festive-party-size" className="block text-xs font-bold text-brand-dark">
+                      3. Guests
+                    </label>
+                    <select
+                      id="festive-party-size"
+                      name="bookingGuests"
+                      value={bookingGuests}
+                      onChange={(e) => setBookingGuests(parseInt(e.target.value) || 2)}
+                      className="w-full bg-white border border-brand-dark/15 text-brand-dark text-base py-2.5 px-3 rounded-xl min-h-[48px] focus:outline-none focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/15"
+                    >
+                      <option value={2}>2 Guests (1 Platter)</option>
+                      <option value={3}>3 Guests</option>
+                      <option value={4}>4 Guests (2 Platters)</option>
+                      <option value={5}>5 Guests</option>
+                      <option value={6}>6 Guests (3 Platters)</option>
+                      <option value={8}>8+ Guests (Group)</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Contact Details */}
+                <div className="space-y-3 pt-1">
+                  <div className="space-y-1.5">
+                    <label htmlFor="festive-name" className="block text-xs font-bold text-brand-dark">
+                      Full Name <span className="text-brand-accent">*</span>
+                    </label>
+                    <input
+                      id="festive-name"
+                      type="text"
+                      name="name"
+                      autoComplete="name"
+                      enterKeyHint="next"
+                      required
+                      value={bookingName}
+                      onChange={(e) => setBookingName(e.target.value)}
+                      placeholder="Your full name"
+                      className="w-full bg-white border border-brand-dark/15 text-brand-dark text-base py-2.5 px-3.5 rounded-xl min-h-[48px] focus:outline-none focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/15"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <label htmlFor="festive-email" className="block text-xs font-bold text-brand-dark">
+                        Email Address <span className="text-brand-accent">*</span>
+                      </label>
+                      <input
+                        id="festive-email"
+                        type="email"
+                        name="email"
+                        inputMode="email"
+                        autoComplete="email"
+                        autoCorrect="off"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        enterKeyHint="next"
+                        required
+                        value={bookingEmail}
+                        onChange={(e) => setBookingEmail(e.target.value)}
+                        placeholder="you@example.ie"
+                        className="w-full bg-white border border-brand-dark/15 text-brand-dark text-base py-2.5 px-3.5 rounded-xl min-h-[48px] focus:outline-none focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/15"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label htmlFor="festive-phone" className="block text-xs font-bold text-brand-dark">
+                        Mobile Number <span className="text-brand-accent">*</span>
+                      </label>
+                      <input
+                        id="festive-phone"
+                        type="tel"
+                        name="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        enterKeyHint="done"
+                        required
+                        value={bookingPhone}
+                        onChange={(e) => setBookingPhone(e.target.value)}
+                        placeholder="087 123 4567"
+                        className="w-full bg-white border border-brand-dark/15 text-brand-dark text-base py-2.5 px-3.5 rounded-xl min-h-[48px] focus:outline-none focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/15"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {bookingError && (
+                  <div role="alert" aria-live="assertive" className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs font-semibold">
+                    {bookingError}
+                  </div>
+                )}
+              </form>
+            )}
+          </BottomSheetDialog>
+        </section>
+      ) : (
+        /* Standard Order-First Mobile Hero Section (shown automatically when Festive Offer is OFF) */
+        <section className="relative bg-brand-dark text-brand-beige px-4 py-10 sm:px-6 sm:py-16 lg:px-8 lg:py-24 overflow-hidden">
+          <div className="absolute inset-0 opacity-25 pointer-events-none mix-blend-overlay">
+            <img 
+              src={optimizeUnsplashUrl(imageHeroBg, 1200)} 
+              alt="The Royal Clay Oven Charcoal Tandoor" 
+              className="w-full h-full object-cover"
+              referrerPolicy="no-referrer"
+              fetchPriority="high"
+            />
+          </div>
+          <div className="absolute inset-0 bg-gradient-to-t from-brand-dark/95 via-brand-dark/75 to-brand-dark/55" />
+          
+          {/* Hero Narrative */}
+          <div className="relative z-10 max-w-4xl mx-auto text-center space-y-4 sm:space-y-6">
+            <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/15 px-3.5 py-1.5 rounded-full">
+              <span className="w-2 h-2 rounded-full bg-brand-accent animate-ping" />
+              <span className="text-[11px] sm:text-xs tracking-wider text-brand-beige uppercase font-semibold">
+                Shannon, Co. Clare &bull; Charcoal Tandoor
+              </span>
+            </div>
+
+            <h1 className="font-serif text-3xl sm:text-5xl md:text-6xl font-bold text-white tracking-tight leading-[1.1] text-balance drop-shadow-sm">
+              Flame, Smoke &amp; Tradition
+            </h1>
+
+            <p className="font-sans text-sm sm:text-base md:text-lg text-brand-beige/90 max-w-2xl mx-auto font-normal leading-relaxed">
+              Authentic 100% Halal charcoal clay-oven cuisine. Freshly marinated kebabs, slow-cooked curries, and blistered naan breads fired to order.
+            </p>
+
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-3 pt-2">
+              <button
+                type="button"
+                id="hero-order-btn"
+                onClick={() => setCurrentTab('takeaway')}
+                className="w-full sm:w-auto bg-brand-accent text-white px-8 py-3.5 text-sm font-bold tracking-wider uppercase hover:bg-amber-600 transition-all duration-200 rounded-full shadow-lg active:scale-[0.98] flex items-center justify-center group cursor-pointer min-h-[48px]"
+              >
+                <span>Order Takeaway / Delivery</span>
+                <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrentTab('booking')}
+                className="w-full sm:w-auto bg-white/10 hover:bg-white/20 text-white border border-white/20 px-7 py-3.5 text-sm font-bold tracking-wider uppercase transition-all duration-200 rounded-full active:scale-[0.98] flex items-center justify-center cursor-pointer min-h-[48px] backdrop-blur-xs"
+              >
+                <Calendar className="w-4 h-4 mr-2" />
+                <span>Book a Table</span>
+              </button>
+            </div>
+
+            {/* Compact Trust & Offer Strip */}
+            <div className="pt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[11px] sm:text-xs text-brand-beige/80 font-medium">
+              <span>✓ 100% Halal</span>
+              <span>&bull;</span>
+              <span>~35m Collection</span>
+              <span>&bull;</span>
+              <span className="text-amber-300 font-semibold">10% OFF €15+ (10CLAYOVEN)</span>
+            </div>
           </div>
         </section>
       )}

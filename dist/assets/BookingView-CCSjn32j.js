@@ -1,4 +1,4 @@
-import{R as a,j as e,b as Y}from"./vendor-0pzkkS-l.js";import{u as P}from"./authHeaders-DR6Exlg_.js";import{E as O,X as Q,e as ge,a as pe}from"./vendor-icons-BJZtOkuC.js";const De=({businessInfo:_,storeSettings:v})=>{const[Z,K]=a.useState(localStorage.getItem("clay_oven_booking_notice_text")||`Assalamu Alaikum, dear friends and valued guests,
+import{R as a,j as e,b as Y}from"./vendor-0pzkkS-l.js";import{u as P}from"./authHeaders-DR6Exlg_.js";import{D as O,X as Q,m as ge,a as pe}from"./vendor-icons-CHdTVHe2.js";const De=({businessInfo:_,storeSettings:v})=>{const[Z,K]=a.useState(localStorage.getItem("clay_oven_booking_notice_text")||`Assalamu Alaikum, dear friends and valued guests,
 
 We are incredibly grateful for the wonderful love and support you show us every single day!
 
