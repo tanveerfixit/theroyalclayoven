@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { ShoppingCart, Plus, Minus, Trash2, Check, ArrowRight, ArrowLeft, Clock, MapPin, Sparkles, ShoppingBag, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Phone, X, CookingPot, Tag, UtensilsCrossed, Sliders, CheckSquare, Square, Radio } from 'lucide-react';
+import { ShoppingCart, Plus, Minus, Trash2, Check, ArrowRight, ArrowLeft, Clock, MapPin, Sparkles, ShoppingBag, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Phone, X, CookingPot, Tag, UtensilsCrossed, Sliders, CheckSquare, Square, Radio, Search, Leaf, Bike, Store } from 'lucide-react';
 import { MenuItem, CartItem, Order, SelectedModifier, MenuCategory, OptionGroup, OptionItem, MenuDeal } from '../types';
 import { MENU_ITEMS, CATEGORIES, ALLERGENS } from '../data/menu';
 import {
@@ -23,6 +23,7 @@ import {
 } from '../utils/deliveryScheduler';
 import { evaluatePromoCode } from '../utils/promoCodes';
 import { userAuthHeaders } from '../utils/authHeaders';
+import { BottomSheetDialog } from './BottomSheetDialog';
 
 interface OrderViewProps {
   cart: CartItem[];
@@ -169,6 +170,10 @@ export const OrderView: React.FC<OrderViewProps> = ({
   });
   const [checkoutNotes, setCheckoutNotes] = React.useState('');
   const [validationError, setValidationError] = React.useState('');
+  const [isSubmittingOrder, setIsSubmittingOrder] = React.useState(false);
+
+  const [dishSearch, setDishSearch] = React.useState('');
+  const [vegOnly, setVegOnly] = React.useState(false);
 
   // Promo / Discount code state
   const [promoInput, setPromoInput] = React.useState('');
@@ -858,6 +863,7 @@ export const OrderView: React.FC<OrderViewProps> = ({
   // Checkout submission handler
   const handlePlaceOrderSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmittingOrder) return;
     setValidationError('');
 
     if (!customerName.trim()) {
@@ -949,6 +955,7 @@ export const OrderView: React.FC<OrderViewProps> = ({
       createdAt: new Date().toISOString()
     };
 
+    setIsSubmittingOrder(true);
     try {
       const response = await fetch('/api/orders', {
         method: 'POST',
@@ -979,6 +986,8 @@ export const OrderView: React.FC<OrderViewProps> = ({
       console.error('Failed to submit order to server:', err);
       setValidationError('Network error while sending your order to the kitchen. Please check your connection and try again.');
       return;
+    } finally {
+      setIsSubmittingOrder(false);
     }
 
     // Store in LocalStorage as secondary backup / cache
@@ -1041,160 +1050,254 @@ export const OrderView: React.FC<OrderViewProps> = ({
     setCheckoutNotes('');
   };
 
-  const filteredItems = catalogProducts.filter((item) => item.category === selectedCategory && item.isActive !== false);
+  const normalizedDishSearch = dishSearch.trim().toLowerCase();
+  const isSearchingDishes = normalizedDishSearch.length > 0;
+  const filteredItems = React.useMemo(() => {
+    const active = catalogProducts.filter((item) => item.isActive !== false);
+    const bySearchOrCat = isSearchingDishes
+      ? active.filter(
+          (item) =>
+            item.name.toLowerCase().includes(normalizedDishSearch) ||
+            (item.description && item.description.toLowerCase().includes(normalizedDishSearch)) ||
+            (item.category && item.category.toLowerCase().includes(normalizedDishSearch))
+        )
+      : active.filter((item) => item.category === selectedCategory);
+    return vegOnly ? bySearchOrCat.filter((item) => item.isVeg) : bySearchOrCat;
+  }, [catalogProducts, isSearchingDishes, normalizedDishSearch, selectedCategory, vegOnly]);
 
   if (placedOrder) {
+    const trackerSteps = [
+      { key: 'Received', label: 'Order Received' },
+      { key: 'Preparing', label: 'Preparing' },
+      { key: 'Ready', label: placedOrder.serviceType === 'delivery' ? 'Out for Delivery' : 'Ready' },
+      { key: 'Completed', label: 'Completed' },
+    ];
     return (
-      <div className="min-h-[75vh] flex items-center justify-center px-4 py-8 animate-fade-in" id="order-success-screen">
-        <div className="max-w-xl w-full text-center space-y-8">
-          <div className="border border-brand-dark p-8 sm:p-12 bg-white relative space-y-6">
-            <div className="w-16 h-16 bg-brand-dark text-white font-serif text-3xl flex items-center justify-center font-bold mx-auto">
-              ✓
-            </div>
-            
-            <div className="space-y-2">
-              <span className="text-xs tracking-widest text-brand-accent uppercase font-bold px-2.5 py-1 bg-brand-accent/10 rounded-full inline-block">
-                PAKISTANI KITCHEN ORDER CONFIRMED
+      <div className="min-h-[75dvh] flex items-center justify-center px-4 py-6 pb-28 lg:pb-12 animate-fade-in" id="order-success-screen">
+        <div className="max-w-xl w-full space-y-5">
+          <div className="bg-white rounded-2xl border border-brand-dark/[0.08] shadow-[0_4px_20px_rgba(44,38,33,0.06)] p-5 sm:p-8 space-y-6">
+            <div className="text-center space-y-2.5">
+              <div className="w-14 h-14 bg-emerald-600 text-white rounded-full flex items-center justify-center mx-auto shadow-sm">
+                <Check className="w-7 h-7 stroke-[2.5]" />
+              </div>
+              <span className="text-[11px] tracking-wider text-emerald-700 uppercase font-bold px-2.5 py-1 bg-emerald-50 border border-emerald-200 rounded-md inline-block">
+                Order Sent to Kitchen
               </span>
-              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-brand-dark">
+              <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-brand-dark">
                 Thank You For Your Order!
-              </h2>
-              <p className="text-xs sm:text-sm text-brand-muted font-medium uppercase">
-                Ref ID: <span className="text-brand-dark font-bold">{placedOrder.id}</span>
+              </h1>
+              <p className="text-xs sm:text-sm text-brand-muted">
+                Reference: <span className="font-mono text-brand-dark font-bold">{placedOrder.id}</span>
               </p>
             </div>
 
-            <div className="border-t border-b border-brand-dark/10 py-5 text-left space-y-2.5 text-xs sm:text-sm text-brand-muted">
+            {/* 4-Step Visual Order Progress Tracker */}
+            <nav aria-label="Order progress" className="bg-brand-beige/70 border border-brand-dark/[0.06] rounded-2xl p-4">
+              <ol className="grid grid-cols-4 gap-1.5 text-center">
+                {trackerSteps.map((step, idx) => {
+                  const isCurrent = idx === 0;
+                  return (
+                    <li
+                      key={step.key}
+                      aria-current={isCurrent ? 'step' : undefined}
+                      className="flex flex-col items-center gap-1.5"
+                    >
+                      <span
+                        className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold tabular-nums ${
+                          isCurrent
+                            ? 'bg-brand-accent text-white ring-4 ring-brand-accent/20'
+                            : 'bg-white border border-brand-dark/15 text-brand-muted'
+                        }`}
+                      >
+                        {isCurrent ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : idx + 1}
+                      </span>
+                      <span className={`text-[11px] leading-tight ${isCurrent ? 'font-bold text-brand-dark' : 'text-brand-muted'}`}>
+                        {step.label}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </nav>
+
+            <div className="border-t border-b border-brand-dark/[0.08] py-4 text-left space-y-2 text-xs sm:text-sm text-brand-muted">
               <div className="flex justify-between font-bold text-brand-dark">
-                <span>Fulfillment Type</span>
-                <span className="uppercase">{placedOrder.serviceType}</span>
+                <span>Fulfillment</span>
+                <span className="uppercase">{placedOrder.serviceType === 'delivery' ? 'Home Delivery' : 'Collection'}</span>
               </div>
               <div className="flex justify-between">
-                <span>Customer Name</span>
-                <span className="text-brand-dark font-medium">{placedOrder.customerInfo.name}</span>
+                <span>Customer</span>
+                <span className="text-brand-dark font-semibold">{placedOrder.customerInfo.name}</span>
               </div>
               <div className="flex justify-between">
-                <span>Fulfillment Time</span>
-                <span className="text-brand-dark font-medium">{placedOrder.customerInfo.preferredTime}</span>
+                <span>Preferred Time</span>
+                <span className="text-brand-dark font-semibold">{placedOrder.customerInfo.preferredTime}</span>
               </div>
-              
+
               {placedOrder.customerInfo.address && (
-                <div className="border-t border-dashed border-brand-dark/5 pt-2">
-                  <span className="font-semibold text-brand-dark block mb-0.5">Deliver To:</span>
+                <div className="border-t border-brand-dark/[0.06] pt-2">
+                  <span className="font-semibold text-brand-dark block mb-0.5">Deliver To</span>
                   <span className="text-brand-muted">{placedOrder.customerInfo.address}</span>
                 </div>
               )}
             </div>
 
-          <div className="space-y-2.5 text-left">
-            <h4 className="text-sm font-bold text-brand-dark">Order Items Summarized:</h4>
-            <div className="text-xs sm:text-sm bg-brand-dark/[0.02] p-4 rounded-2xl space-y-2">
-              {placedOrder.items.map((it, idx) => (
-                <div key={idx} className="flex justify-between items-start text-brand-muted">
-                  <div>
-                    <span className="font-semibold text-brand-dark">
-                      {it.quantity}x {it.name} {it.size ? `(${it.size})` : ''}
-                    </span>
-                    {(it as any).modifiers && (it as any).modifiers.length > 0 && (
-                      <div className="text-[11px] text-brand-dark/80 font-mono mt-0.5 space-y-0.5">
-                        {(it as any).modifiers.map((m: any, mi: number) => {
-                          const qty = m.quantity || 1;
-                          const totalModPrice = (m.price || 0) * qty;
-                          return (
-                            <div key={mi}>+ {qty > 1 ? `${qty}x ` : ''}{m.optionName} {m.price > 0 ? `(+€${totalModPrice.toFixed(2)})` : '(Free)'}</div>
-                          );
-                        })}
-                      </div>
-                    )}
-                    {it.notes && (
-                      <span className="block text-xs text-brand-accent italic mt-0.5">
-                        &ldquo;{it.notes}&rdquo;
+            <div className="space-y-2.5 text-left">
+              <h2 className="text-sm font-bold text-brand-dark">Order Summary</h2>
+              <div className="text-xs sm:text-sm bg-brand-dark/[0.02] border border-brand-dark/[0.06] p-4 rounded-xl space-y-2.5">
+                {placedOrder.items.map((it, idx) => (
+                  <div key={idx} className="flex justify-between items-start gap-3 text-brand-muted">
+                    <div className="min-w-0">
+                      <span className="font-semibold text-brand-dark">
+                        {it.quantity}x {it.name} {it.size ? `(${it.size})` : ''}
                       </span>
-                    )}
+                      {(it as any).modifiers && (it as any).modifiers.length > 0 && (
+                        <div className="text-[11px] text-brand-muted mt-0.5 space-y-0.5">
+                          {(it as any).modifiers.map((m: any, mi: number) => {
+                            const qty = m.quantity || 1;
+                            const totalModPrice = (m.price || 0) * qty;
+                            return (
+                              <div key={mi}>+ {qty > 1 ? `${qty}x ` : ''}{m.optionName} {m.price > 0 ? `(+€${totalModPrice.toFixed(2)})` : '(Free)'}</div>
+                            );
+                          })}
+                        </div>
+                      )}
+                      {it.notes && (
+                        <span className="block text-xs text-brand-accent italic mt-0.5">
+                          &ldquo;{it.notes}&rdquo;
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-brand-dark font-bold shrink-0 tabular-nums">&euro;{(it.price * it.quantity).toFixed(2)}</span>
                   </div>
-                  <span className="text-brand-dark font-bold shrink-0">&euro;{(it.price * it.quantity).toFixed(2)}</span>
-                </div>
-              ))}
-              <div className="border-t border-dashed border-brand-dark/10 pt-2 space-y-1 text-xs">
-                <div className="flex justify-between text-brand-muted">
-                  <span>Menu Subtotal:</span>
-                  <span>&euro;{placedOrder.subtotal.toFixed(2)}</span>
-                </div>
-                {placedOrder.discountAmount && placedOrder.discountAmount > 0 && (
-                  <div className="flex justify-between text-emerald-700 font-semibold">
-                    <span>Discount ({placedOrder.discountCode || 'PROMO'}):</span>
-                    <span>-&euro;{placedOrder.discountAmount.toFixed(2)}</span>
-                  </div>
-                )}
-                {placedOrder.packagingFee > 0 && (
+                ))}
+                <div className="border-t border-brand-dark/[0.08] pt-2.5 space-y-1.5 text-xs">
                   <div className="flex justify-between text-brand-muted">
-                    <span>Packaging Fee:</span>
-                    <span>&euro;{placedOrder.packagingFee.toFixed(2)}</span>
+                    <span>Menu Subtotal</span>
+                    <span className="tabular-nums">&euro;{placedOrder.subtotal.toFixed(2)}</span>
                   </div>
-                )}
-                {placedOrder.serviceType === 'delivery' && (
-                  <div className="flex justify-between text-brand-muted">
-                    <span>Delivery Fee ({placedOrder.deliveryZone || 'Standard'}):</span>
-                    <span>&euro;{(placedOrder.deliveryFee !== undefined ? placedOrder.deliveryFee : Math.max(0, placedOrder.total - placedOrder.subtotal - placedOrder.packagingFee)).toFixed(2)}</span>
+                  {placedOrder.discountAmount && placedOrder.discountAmount > 0 && (
+                    <div className="flex justify-between text-emerald-700 font-semibold">
+                      <span>Discount ({placedOrder.discountCode || 'PROMO'})</span>
+                      <span className="tabular-nums">-&euro;{placedOrder.discountAmount.toFixed(2)}</span>
+                    </div>
+                  )}
+                  {placedOrder.packagingFee > 0 && (
+                    <div className="flex justify-between text-brand-muted">
+                      <span>Packaging Fee</span>
+                      <span className="tabular-nums">&euro;{placedOrder.packagingFee.toFixed(2)}</span>
+                    </div>
+                  )}
+                  {placedOrder.serviceType === 'delivery' && (
+                    <div className="flex justify-between text-brand-muted">
+                      <span>Delivery Fee ({placedOrder.deliveryZone || 'Standard'})</span>
+                      <span className="tabular-nums">&euro;{(placedOrder.deliveryFee !== undefined ? placedOrder.deliveryFee : Math.max(0, placedOrder.total - placedOrder.subtotal - placedOrder.packagingFee)).toFixed(2)}</span>
+                    </div>
+                  )}
+                  <div className="border-t border-brand-dark/[0.08] pt-2 font-bold flex justify-between text-brand-dark text-sm sm:text-base">
+                    <span>Total</span>
+                    <span className="tabular-nums">&euro;{placedOrder.total.toFixed(2)}</span>
                   </div>
-                )}
-                <div className="border-t border-brand-dark/10 pt-1.5 font-bold flex justify-between text-brand-dark text-sm sm:text-base">
-                  <span>TOTAL PAID</span>
-                  <span>&euro;{placedOrder.total.toFixed(2)}</span>
                 </div>
               </div>
             </div>
+
+            <p className="text-xs sm:text-sm text-brand-muted leading-relaxed text-center">
+              We are preparing your dishes fresh on our charcoal fires (typical wait ~35 mins). Questions? Call{' '}
+              <a href={`tel:${businessInfo.phone.replace(/\s+/g, '')}`} className="font-bold text-brand-accent hover:underline">
+                {businessInfo.phone}
+              </a>.
+            </p>
+
+            <button
+              type="button"
+              id="order-again-btn"
+              onClick={handleOrderAgain}
+              className="w-full bg-brand-dark hover:bg-brand-accent text-white py-3.5 text-xs sm:text-sm uppercase tracking-wider font-bold rounded-full shadow-sm transition-all active:scale-[0.98] min-h-[48px]"
+            >
+              Start a New Order
+            </button>
           </div>
-
-          <p className="text-xs sm:text-sm text-brand-muted leading-relaxed font-normal">
-            We are now preparing your authentic dishes using traditional charcoal fires. Standard turnaround time is 35 mins. If you have immediate inquiries, phone our line at <span className="font-bold text-brand-dark">{businessInfo.phone}</span>.
-          </p>
-
-          <button
-            type="button"
-            id="order-again-btn"
-            onClick={handleOrderAgain}
-            className="w-full bg-brand-dark hover:bg-brand-accent text-white py-3.5 text-xs sm:text-sm uppercase tracking-wider font-bold rounded-full shadow-md transition-all active:scale-[0.98]"
-          >
-            START A NEW ORDER
-          </button>
         </div>
       </div>
-    </div>
     );
   }
 
   // Takeaway configurations are handled via synchronized React state hooks defined at the top of the view.
 
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pb-28 lg:pb-20 animate-fade-in" id="order-takeaway-view">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-36 lg:pb-20 animate-fade-in" id="order-takeaway-view">
       
-      {/* Short Mobile-Responsive Header & Promo Banner */}
+      {/* Mobile-First Ordering Header: Collection/Delivery Switcher + Slim Promo Strip */}
       {!isCheckoutMode && takeawayEnabled && (
-        <div className="space-y-3 pt-2 sm:pt-4 mb-4 sm:mb-6">
-          <div className="text-center max-w-xl mx-auto">
-            <h1 className="text-xl sm:text-3xl font-bold tracking-tight text-brand-dark">
-              Order Online
-            </h1>
+        <div className="space-y-3 pt-3 sm:pt-5 mb-4 sm:mb-6">
+          {/* Upfront Service Mode Toggle (Uber Eats / Deliveroo standard) */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-brand-dark leading-tight">
+                Order Online
+              </h1>
+              <p className="text-xs sm:text-sm text-brand-muted mt-0.5">
+                Fresh charcoal-fired Pakistani cuisine &bull; 100% Halal
+              </p>
+            </div>
+
+            <div
+              role="group"
+              aria-label="Choose Collection or Delivery"
+              className="grid grid-cols-2 bg-white border border-brand-dark/[0.08] p-1 rounded-full shadow-[0_2px_8px_rgba(44,38,33,0.04)] w-full sm:w-auto sm:min-w-[290px]"
+            >
+              <button
+                type="button"
+                onClick={() => setServiceType('takeaway')}
+                className={`flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition-all min-h-[40px] ${
+                  serviceType === 'takeaway'
+                    ? 'bg-brand-dark text-white shadow-xs'
+                    : 'text-brand-muted hover:text-brand-dark'
+                }`}
+              >
+                <Store className="w-3.5 h-3.5 shrink-0" />
+                <span>Collection</span>
+                <span className={`text-[10px] font-medium ${serviceType === 'takeaway' ? 'text-white/75' : 'text-brand-muted'}`}>
+                  ~35m
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setServiceType('delivery')}
+                className={`flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition-all min-h-[40px] ${
+                  serviceType === 'delivery'
+                    ? 'bg-brand-dark text-white shadow-xs'
+                    : 'text-brand-muted hover:text-brand-dark'
+                }`}
+              >
+                <Bike className="w-3.5 h-3.5 shrink-0" />
+                <span>Delivery</span>
+                <span className={`text-[10px] font-medium ${serviceType === 'delivery' ? 'text-white/75' : 'text-brand-muted'}`}>
+                  {deliveryStatusToday.isDeliveryDay ? '~45m' : 'Thu–Sun'}
+                </span>
+              </button>
+            </div>
           </div>
 
+          {/* Slim Promo Progress Strip (16px radius, 12px-16px padding) */}
           <div
             id="takeaway-promo-banner"
-            className="bg-gradient-to-r from-brand-dark via-stone-900 to-brand-dark text-white rounded-2xl px-4 py-3 sm:px-6 sm:py-3.5 shadow-md border border-brand-accent/30 flex flex-col sm:flex-row items-center justify-between gap-2.5"
+            className="bg-brand-dark text-white rounded-2xl px-4 py-3 shadow-[0_2px_10px_rgba(44,38,33,0.08)] border border-brand-accent/25 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5"
           >
-            <div className="flex items-center gap-2.5 text-center sm:text-left">
-              <span className="bg-brand-accent text-white p-2 rounded-xl shrink-0 hidden sm:inline-flex">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="bg-brand-accent text-white p-2 rounded-xl shrink-0 inline-flex">
                 <Tag className="w-4 h-4" />
               </span>
               <div className="text-xs sm:text-sm leading-snug">
-                <span className="font-bold text-amber-300 uppercase tracking-wide mr-1.5">
-                  10% OFF (€15+ Orders)
+                <span className="font-bold text-amber-300 mr-1.5">
+                  10% OFF €15+
                 </span>
                 <span className="text-brand-beige/90">
-                  Use code <strong className="font-mono bg-white/15 px-1.5 py-0.5 rounded text-white">10CLAYOVEN</strong> at checkout
+                  Code <strong className="font-mono bg-white/15 px-1.5 py-0.5 rounded-md text-white">10CLAYOVEN</strong>
                   {subtotal > 0 && subtotal < 15 && (
-                    <span className="ml-1 text-amber-200">
-                      — add <strong>&euro;{(15 - subtotal).toFixed(2)}</strong> more to unlock!
+                    <span className="ml-1.5 text-amber-200 tabular-nums">
+                      &bull; Add <strong>&euro;{(15 - subtotal).toFixed(2)}</strong> more
                     </span>
                   )}
                 </span>
@@ -1203,17 +1306,17 @@ export const OrderView: React.FC<OrderViewProps> = ({
 
             {subtotal >= 15 && (
               appliedPromoCode === '10CLAYOVEN' ? (
-                <span className="inline-flex items-center gap-1.5 bg-emerald-600/90 text-white text-xs font-mono font-bold uppercase px-3 py-1.5 rounded-full shrink-0">
+                <span className="inline-flex items-center gap-1.5 bg-emerald-600 text-white text-xs font-bold px-3.5 py-1.5 rounded-full shrink-0 tabular-nums">
                   <Check className="w-3.5 h-3.5" />
-                  10CLAYOVEN Applied (-&euro;{discountAmount.toFixed(2)})
+                  Applied (-&euro;{discountAmount.toFixed(2)})
                 </span>
               ) : (
                 <button
                   type="button"
                   onClick={handleQuickApply10ClayOven}
-                  className="bg-brand-accent hover:bg-amber-500 text-white hover:text-stone-950 text-xs font-mono font-bold uppercase tracking-wider px-4 py-1.5 rounded-full transition-colors cursor-pointer shrink-0 shadow-xs"
+                  className="bg-brand-accent hover:bg-amber-500 text-white hover:text-stone-950 text-xs font-bold px-4 py-2 rounded-full transition-colors cursor-pointer shrink-0 tabular-nums min-h-[36px]"
                 >
-                  Apply 10CLAYOVEN (-&euro;{(subtotal * 0.10).toFixed(2)})
+                  Apply 10% Off (-&euro;{(subtotal * 0.10).toFixed(2)})
                 </button>
               )
             )}
@@ -1360,14 +1463,24 @@ export const OrderView: React.FC<OrderViewProps> = ({
             {renderPromoCodeBox('mobile')}
           </div>
 
-          {/* Form Side - Balanced authentic typography card */}
-          <form onSubmit={handlePlaceOrderSubmit} className="lg:col-span-7 bg-white rounded-3xl shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-5 sm:p-8 space-y-5">
-            <h2 className="text-lg sm:text-xl font-bold tracking-tight text-brand-dark pb-1">
+          {/* Form Side - Standard 16px Card, 12px Controls, 16px Mobile Inputs (zero iOS zoom) */}
+          <form
+            id="checkout-order-form"
+            onSubmit={handlePlaceOrderSubmit}
+            aria-labelledby="checkout-form-heading"
+            className="lg:col-span-7 bg-white rounded-2xl border border-brand-dark/[0.08] shadow-[0_2px_12px_rgba(44,38,33,0.04)] p-4 sm:p-6 space-y-5"
+          >
+            <h2 id="checkout-form-heading" className="text-lg sm:text-xl font-bold tracking-tight text-brand-dark">
               Fulfillment &amp; Customer Details
             </h2>
 
             {validationError && (
-              <div className="p-3.5 sm:p-4 bg-red-50 text-red-800 text-xs sm:text-sm font-semibold rounded-2xl" id="checkout-error-banner">
+              <div
+                role="alert"
+                aria-live="assertive"
+                className="p-3.5 bg-red-50 border border-red-200 text-red-800 text-xs sm:text-sm font-semibold rounded-xl"
+                id="checkout-error-banner"
+              >
                 {validationError}
               </div>
             )}
@@ -1375,36 +1488,36 @@ export const OrderView: React.FC<OrderViewProps> = ({
             {/* Service Selection */}
             <div className="space-y-2">
               <span className="block text-xs font-bold text-brand-accent uppercase tracking-wider">
-                FULFILLMENT METHOD
+                Fulfillment Method
               </span>
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+              <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   id="checkout-option-takeaway"
                   onClick={() => setServiceType('takeaway')}
-                  className={`py-3.5 px-4 rounded-full text-xs sm:text-sm font-bold uppercase transition-all flex flex-col items-center justify-center space-y-1 min-h-[54px] active:scale-[0.98] ${
+                  className={`py-3 px-4 rounded-xl border text-xs sm:text-sm font-bold transition-all flex flex-col items-center justify-center gap-1 min-h-[54px] active:scale-[0.98] ${
                     serviceType === 'takeaway'
-                      ? 'bg-brand-dark text-white shadow-md'
-                      : 'bg-brand-dark/[0.04] text-brand-dark hover:bg-brand-dark/[0.08]'
+                      ? 'bg-brand-dark text-white border-brand-dark shadow-xs'
+                      : 'bg-white text-brand-dark border-brand-dark/15 hover:border-brand-dark/30'
                   }`}
                 >
-                  <ShoppingBag className="w-4 h-4" />
+                  <Store className="w-4 h-4" />
                   <span>Collection</span>
                 </button>
                 <button
                   type="button"
                   id="checkout-option-delivery"
                   onClick={() => setServiceType('delivery')}
-                  className={`py-3.5 px-4 rounded-full text-xs sm:text-sm font-bold uppercase transition-all flex flex-col items-center justify-center space-y-1 min-h-[54px] active:scale-[0.98] ${
+                  className={`py-3 px-4 rounded-xl border text-xs sm:text-sm font-bold transition-all flex flex-col items-center justify-center gap-1 min-h-[54px] active:scale-[0.98] ${
                     serviceType === 'delivery'
-                      ? 'bg-brand-dark text-white shadow-md'
-                      : 'bg-brand-dark/[0.04] text-brand-dark hover:bg-brand-dark/[0.08]'
+                      ? 'bg-brand-dark text-white border-brand-dark shadow-xs'
+                      : 'bg-white text-brand-dark border-brand-dark/15 hover:border-brand-dark/30'
                   }`}
                 >
-                  <MapPin className="w-4 h-4" />
+                  <Bike className="w-4 h-4" />
                   <span>Delivery</span>
                   {!deliveryStatusToday.isDeliveryDay && (
-                    <span className={`text-xs lowercase font-normal tracking-tight ${serviceType === 'delivery' ? 'text-white/80' : 'text-brand-muted'}`}>
+                    <span className={`text-[11px] font-normal ${serviceType === 'delivery' ? 'text-white/80' : 'text-brand-muted'}`}>
                       ({deliveryStatusToday.activeDaysLabel})
                     </span>
                   )}
@@ -1412,51 +1525,74 @@ export const OrderView: React.FC<OrderViewProps> = ({
               </div>
             </div>
 
-            {/* Text Inputs with text-base to prevent iOS mobile auto-zoom */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            {/* Contact Inputs (16px base prevents iOS zoom, full autofill & keyboard hints) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label htmlFor="chk-custname" className="block text-xs font-bold text-brand-accent uppercase tracking-wider">
-                  NAME
+                <label htmlFor="chk-custname" className="block text-xs font-bold text-brand-dark">
+                  Full Name <span className="text-brand-accent" aria-hidden="true">*</span>
                 </label>
                 <input
                   id="chk-custname"
+                  name="name"
                   type="text"
+                  autoComplete="name"
+                  enterKeyHint="next"
                   required
                   placeholder="e.g. Liam O'Brien"
                   value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  className="w-full bg-brand-dark/[0.03] focus:bg-white focus:ring-2 focus:ring-brand-accent/20 p-3 sm:p-3.5 text-sm sm:text-base outline-none rounded-xl transition-all"
+                  onChange={(e) => {
+                    setCustomerName(e.target.value);
+                    if (validationError) setValidationError('');
+                  }}
+                  className="w-full bg-white border border-brand-dark/15 focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/15 px-3.5 py-3 text-base outline-none rounded-xl min-h-[48px] transition-all"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="chk-custphone" className="block text-xs font-bold text-brand-accent uppercase tracking-wider">
-                  TELEPHONE NUMBER
+                <label htmlFor="chk-custphone" className="block text-xs font-bold text-brand-dark">
+                  Telephone Number <span className="text-brand-accent" aria-hidden="true">*</span>
                 </label>
                 <input
                   id="chk-custphone"
+                  name="tel"
                   type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  enterKeyHint="next"
                   required
                   placeholder="e.g. 087 123 4567"
                   value={customerPhone}
-                  onChange={(e) => setCustomerPhone(e.target.value)}
-                  className="w-full bg-brand-dark/[0.03] focus:bg-white focus:ring-2 focus:ring-brand-accent/20 p-3 sm:p-3.5 text-sm sm:text-base outline-none rounded-xl transition-all"
+                  onChange={(e) => {
+                    setCustomerPhone(e.target.value);
+                    if (validationError) setValidationError('');
+                  }}
+                  className="w-full bg-white border border-brand-dark/15 focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/15 px-3.5 py-3 text-base outline-none rounded-xl min-h-[48px] transition-all"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="chk-custemail" className="block text-xs font-bold text-brand-accent uppercase tracking-wider">
-                EMAIL ADDRESS
+              <label htmlFor="chk-custemail" className="block text-xs font-bold text-brand-dark">
+                Email Address <span className="text-brand-accent" aria-hidden="true">*</span>
               </label>
               <input
                 id="chk-custemail"
+                name="email"
                 type="email"
+                inputMode="email"
+                autoComplete="email"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                enterKeyHint="next"
                 required
                 placeholder="e.g. liam@example.ie"
                 value={customerEmail}
-                onChange={(e) => setCustomerEmail(e.target.value)}
-                className="w-full bg-brand-dark/[0.03] focus:bg-white focus:ring-2 focus:ring-brand-accent/20 p-3 sm:p-3.5 text-sm sm:text-base outline-none rounded-xl transition-all"
+                onChange={(e) => {
+                  setCustomerEmail(e.target.value);
+                  if (validationError) setValidationError('');
+                }}
+                className="w-full bg-white border border-brand-dark/15 focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/15 px-3.5 py-3 text-base outline-none rounded-xl min-h-[48px] transition-all"
               />
             </div>
 
@@ -1465,9 +1601,9 @@ export const OrderView: React.FC<OrderViewProps> = ({
                 {/* Tiered Delivery Zone Selector */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <label className="block text-xs font-bold text-brand-accent uppercase tracking-wider">
-                      SELECT DELIVERY AREA / ZONE
-                    </label>
+                    <span className="block text-xs font-bold text-brand-dark">
+                      Select Delivery Area / Zone <span className="text-brand-accent" aria-hidden="true">*</span>
+                    </span>
                     <span className="text-[11px] text-brand-muted font-medium">Tiered Pricing</span>
                   </div>
                   
@@ -1481,8 +1617,8 @@ export const OrderView: React.FC<OrderViewProps> = ({
                           onClick={() => setSelectedDeliveryZoneId(zone.id)}
                           className={`text-left p-3.5 rounded-2xl border-2 transition-all flex flex-col justify-between ${
                             isSelected
-                              ? 'border-brand-accent bg-brand-accent/[0.04] ring-2 ring-brand-accent/20 shadow-sm'
-                              : 'border-brand-dark/10 hover:border-brand-dark/25 bg-white'
+                              ? 'border-brand-accent bg-brand-accent/[0.04] shadow-xs'
+                              : 'border-brand-dark/[0.1] hover:border-brand-dark/25 bg-white'
                           }`}
                         >
                           <div className="flex items-start justify-between gap-2">
@@ -1492,16 +1628,16 @@ export const OrderView: React.FC<OrderViewProps> = ({
                               </span>
                               <span>{zone.name}</span>
                             </span>
-                            <span className="font-mono font-bold text-xs sm:text-sm px-2 py-0.5 rounded-lg bg-brand-accent/10 text-brand-accent shrink-0">
+                            <span className="font-bold text-xs sm:text-sm px-2 py-0.5 rounded-md bg-brand-accent/10 text-brand-accent shrink-0 tabular-nums">
                               &euro;{zone.fee.toFixed(2)}
                             </span>
                           </div>
                           {zone.areas && (
-                            <p className="text-[11px] text-brand-muted mt-2 leading-relaxed pl-6">
+                            <p className="text-[11px] text-brand-muted mt-1.5 leading-relaxed pl-6">
                               {zone.areas}
                             </p>
                           )}
-                          <div className="mt-2.5 text-[10px] text-brand-dark/60 pl-6 flex items-center gap-2 font-medium">
+                          <div className="mt-2 text-[11px] text-brand-dark/70 pl-6 flex items-center gap-2 font-medium tabular-nums">
                             {zone.minOrder && zone.minOrder > 0 ? (
                               <span>Min order: &euro;{zone.minOrder.toFixed(2)}</span>
                             ) : null}
@@ -1515,33 +1651,46 @@ export const OrderView: React.FC<OrderViewProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label htmlFor="chk-custaddress" className="block text-xs font-bold text-brand-accent uppercase tracking-wider">
-                      Street Address Shannon
+                    <label htmlFor="chk-custaddress" className="block text-xs font-bold text-brand-dark">
+                      Street Address <span className="text-brand-accent" aria-hidden="true">*</span>
                     </label>
                     <textarea
                       id="chk-custaddress"
+                      name="street-address"
+                      autoComplete="street-address"
                       rows={2}
                       required
-                      placeholder="Street Address, Apartment or Suite number"
+                      placeholder="House number, Street, Estate"
                       value={deliveryAddress}
-                      onChange={(e) => setDeliveryAddress(e.target.value)}
-                      className="w-full bg-brand-dark/[0.03] focus:bg-white focus:ring-2 focus:ring-brand-accent/20 p-3 sm:p-3.5 text-sm sm:text-base outline-none rounded-xl resize-none transition-all"
+                      onChange={(e) => {
+                        setDeliveryAddress(e.target.value);
+                        if (validationError) setValidationError('');
+                      }}
+                      className="w-full bg-white border border-brand-dark/15 focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/15 px-3.5 py-3 text-base outline-none rounded-xl transition-all"
                     ></textarea>
                   </div>
                   <div className="space-y-1.5">
-                    <label htmlFor="chk-custeircode" className="block text-xs font-bold text-brand-accent uppercase tracking-wider">
-                      EIR CODE
+                    <label htmlFor="chk-custeircode" className="block text-xs font-bold text-brand-dark">
+                      Eircode <span className="text-brand-accent" aria-hidden="true">*</span>
                     </label>
                     <input
                       id="chk-custeircode"
+                      name="postal-code"
                       type="text"
+                      autoComplete="postal-code"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      enterKeyHint="next"
                       required
                       placeholder="e.g. V14 AW71"
                       value={eirCode}
-                      onChange={(e) => setEirCode(e.target.value)}
-                      className="w-full bg-brand-dark/[0.03] focus:bg-white focus:ring-2 focus:ring-brand-accent/20 p-3 sm:p-3.5 text-sm sm:text-base outline-none uppercase rounded-xl transition-all"
+                      onChange={(e) => {
+                        setEirCode(e.target.value);
+                        if (validationError) setValidationError('');
+                      }}
+                      className="w-full bg-white border border-brand-dark/15 focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/15 px-3.5 py-3 text-base outline-none uppercase rounded-xl min-h-[48px] transition-all"
                     />
                   </div>
                 </div>
@@ -1550,7 +1699,7 @@ export const OrderView: React.FC<OrderViewProps> = ({
 
             {serviceType === 'delivery' ? (
               !deliveryStatusToday.isDeliveryDay ? (
-                <div className="p-4 bg-amber-500/10 rounded-2xl text-xs sm:text-sm text-amber-900 space-y-1">
+                <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl text-xs sm:text-sm text-amber-900 space-y-1">
                   <div className="font-bold uppercase tracking-wider flex items-center gap-1.5 text-amber-900">
                     <Clock className="w-3.5 h-3.5 text-amber-700" />
                     <span>Home Delivery Unavailable Today</span>
@@ -1560,14 +1709,14 @@ export const OrderView: React.FC<OrderViewProps> = ({
                   </p>
                 </div>
               ) : deliveryStatusToday.isAfterClose ? (
-                <div className="p-3.5 bg-rose-50 rounded-2xl text-xs sm:text-sm font-semibold text-rose-800 text-center">
+                <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-2xl text-xs sm:text-sm font-semibold text-rose-800 text-center">
                   Delivery has ended for tonight (closed at {deliveryStatusToday.endTimeLabel}). Please select Collection or order on our next delivery day.
                 </div>
               ) : (
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                    <label htmlFor="chk-custtime" className="block text-xs font-bold text-brand-accent uppercase tracking-wider">
-                      PREFERRED DELIVERY TIME
+                    <label htmlFor="chk-custtime" className="block text-xs font-bold text-brand-dark">
+                      Preferred Delivery Time
                     </label>
                     <span className="text-xs text-brand-muted">
                       Delivery hours: {deliveryStatusToday.startTimeLabel} – {deliveryStatusToday.endTimeLabel}
@@ -1575,7 +1724,7 @@ export const OrderView: React.FC<OrderViewProps> = ({
                   </div>
 
                   {deliveryStatusToday.isBeforeOpen && (
-                    <div className="p-3 bg-amber-500/10 rounded-xl text-xs sm:text-sm text-amber-900 flex items-center gap-2">
+                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs sm:text-sm text-amber-900 flex items-center gap-2">
                       <Clock className="w-3.5 h-3.5 text-amber-700 shrink-0" />
                       <span>Delivery starts at <strong>{deliveryStatusToday.startTimeLabel}</strong> today. Select your delivery time below:</span>
                     </div>
@@ -1583,9 +1732,10 @@ export const OrderView: React.FC<OrderViewProps> = ({
 
                   <select
                     id="chk-custtime"
+                    name="preferredTime"
                     value={preferredTime}
                     onChange={(e) => setPreferredTime(e.target.value)}
-                    className="w-full bg-brand-dark/[0.03] focus:bg-white focus:ring-2 focus:ring-brand-accent/20 p-3 sm:p-3.5 text-sm sm:text-base outline-none rounded-xl min-h-[48px] transition-all"
+                    className="w-full bg-white border border-brand-dark/15 focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/15 px-3.5 py-3 text-base outline-none rounded-xl min-h-[48px] transition-all"
                   >
                     {deliveryTimeOptions.map((opt) => (
                       <option key={opt.value} value={opt.value} disabled={!opt.isAvailable}>
@@ -1596,10 +1746,10 @@ export const OrderView: React.FC<OrderViewProps> = ({
                 </div>
               )
             ) : (
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                  <label htmlFor="chk-custtime" className="block text-xs font-bold text-brand-accent uppercase tracking-wider">
-                    PREFERRED COLLECTION TIME
+                  <label htmlFor="chk-custtime" className="block text-xs font-bold text-brand-dark">
+                    Preferred Collection Time
                   </label>
                   <span className="text-xs text-brand-muted">
                     Kitchen hours: {storeStatus.todayTiming}
@@ -1607,22 +1757,23 @@ export const OrderView: React.FC<OrderViewProps> = ({
                 </div>
 
                 {storeStatus.isBeforeOpen && (
-                  <div className="p-3 bg-amber-500/10 rounded-xl text-xs sm:text-sm text-amber-900 flex items-center gap-2">
+                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs sm:text-sm text-amber-900 flex items-center gap-2">
                     <Clock className="w-3.5 h-3.5 text-amber-700 shrink-0" />
                     <span>Kitchen opens at <strong>{storeStatus.opensAtLabel}</strong> today. Select your collection time below:</span>
                   </div>
                 )}
 
                 {storeStatus.isAfterClose ? (
-                  <div className="p-3.5 bg-rose-50 rounded-2xl text-xs sm:text-sm font-semibold text-rose-800 text-center">
+                  <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-2xl text-xs sm:text-sm font-semibold text-rose-800 text-center">
                     Kitchen is closed for collection today (closed at {storeStatus.closesAtLabel}).
                   </div>
                 ) : (
                   <select
                     id="chk-custtime"
+                    name="preferredTime"
                     value={preferredTime}
                     onChange={(e) => setPreferredTime(e.target.value)}
-                    className="w-full bg-brand-dark/[0.03] focus:bg-white focus:ring-2 focus:ring-brand-accent/20 p-3 sm:p-3.5 text-sm sm:text-base outline-none rounded-xl min-h-[48px] transition-all"
+                    className="w-full bg-white border border-brand-dark/15 focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/15 px-3.5 py-3 text-base outline-none rounded-xl min-h-[48px] transition-all"
                   >
                     {takeawayTimeOptions.map((opt) => (
                       <option key={opt.value} value={opt.value} disabled={!opt.isAvailable}>
@@ -1635,27 +1786,51 @@ export const OrderView: React.FC<OrderViewProps> = ({
             )}
 
             <div className="space-y-1.5">
-              <label htmlFor="chk-custnotes" className="block text-xs font-bold text-brand-accent uppercase tracking-wider">
-                SPECIAL INSTRUCTIONS (E.G. ALLERGIES, CHILI LEVEL)
+              <label htmlFor="chk-custnotes" className="block text-xs font-bold text-brand-dark">
+                Special Instructions <span className="text-brand-muted font-normal">(optional — allergies, spice level, gate code)</span>
               </label>
               <textarea
                 id="chk-custnotes"
+                name="notes"
                 rows={2}
-                placeholder="Spiciness requests, gate codes, etc."
+                placeholder="Spiciness requests, gate codes, allergies..."
                 value={checkoutNotes}
                 onChange={(e) => setCheckoutNotes(e.target.value)}
-                className="w-full bg-brand-dark/[0.03] focus:bg-white focus:ring-2 focus:ring-brand-accent/20 p-3 sm:p-3.5 text-sm sm:text-base outline-none rounded-xl resize-none transition-all"
+                className="w-full bg-white border border-brand-dark/15 focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/15 px-3.5 py-3 text-base outline-none rounded-xl transition-all"
               ></textarea>
             </div>
 
             <button
               type="submit"
               id="confirm-checkout-btn"
-              className="w-full bg-brand-accent text-white hover:bg-brand-dark py-4 text-xs sm:text-sm uppercase tracking-widest font-bold transition-all rounded-full min-h-[50px] shadow-md hover:shadow-lg active:scale-[0.98] flex items-center justify-center space-x-2"
+              disabled={isSubmittingOrder}
+              className="w-full bg-brand-accent text-white hover:bg-brand-dark py-4 px-6 text-sm uppercase tracking-wider font-bold transition-all rounded-full min-h-[52px] shadow-md hover:shadow-lg active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-60 tabular-nums"
             >
-              <span>CONFIRM ORDER &amp; COMMENCE PREPARATION</span>
+              <span>{isSubmittingOrder ? 'Sending Order to Kitchen...' : `Place Order • €${total.toFixed(2)}`}</span>
+              {!isSubmittingOrder && <ArrowRight className="w-4 h-4" />}
             </button>
           </form>
+
+          {/* Sticky Mobile Checkout CTA Bar (always reachable with one thumb) */}
+          <div
+            className="lg:hidden fixed left-4 right-4 z-40"
+            style={{ bottom: 'calc(68px + env(safe-area-inset-bottom, 0px))' }}
+          >
+            <button
+              type="submit"
+              form="checkout-order-form"
+              disabled={isSubmittingOrder}
+              className="w-full bg-brand-accent hover:bg-brand-dark text-white px-5 py-3.5 rounded-full shadow-[0_10px_30px_rgba(44,38,33,0.28)] active:scale-[0.98] transition-all flex items-center justify-between gap-3 min-h-[54px] disabled:opacity-60"
+            >
+              <span className="text-sm font-bold tracking-tight">
+                {isSubmittingOrder ? 'Sending to Kitchen...' : 'Place Order Now'}
+              </span>
+              <span className="flex items-center gap-1.5 text-sm font-extrabold tabular-nums">
+                <span>&euro;{total.toFixed(2)}</span>
+                <ArrowRight className="w-4 h-4" />
+              </span>
+            </button>
+          </div>
 
           {/* Cart Summary Side (Desktop) */}
           <div className="hidden lg:block lg:col-span-5 bg-white rounded-3xl shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-6 sm:p-8 space-y-6">
@@ -1738,11 +1913,49 @@ export const OrderView: React.FC<OrderViewProps> = ({
       ) : (
 
         /* MENU SELECTION & ACTIVE CART SPLIT SCREEN */
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
           
-          {/* Categories Sidebar navigation - Desktop & Mobile with horizontal scroll arrows */}
-          <div className="lg:col-span-3 space-y-2">
-            <span className="block font-sans text-xs text-brand-accent tracking-wider font-extrabold uppercase mb-2 sm:mb-4 pl-1 lg:pl-0">
+          {/* Sticky Search + Veg Filter + Categories Rail (Pinned below top header on mobile) */}
+          <div className="lg:col-span-3 space-y-2.5 sticky top-[56px] sm:top-[72px] z-20 -mx-4 px-4 py-2.5 bg-brand-beige/95 backdrop-blur-md border-b border-brand-dark/[0.06] lg:static lg:mx-0 lg:px-0 lg:py-0 lg:bg-transparent lg:border-0">
+            {/* Search & Veg Filter Bar */}
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1 min-w-0">
+                <Search className="w-4 h-4 text-brand-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="search"
+                  value={dishSearch}
+                  onChange={(e) => setDishSearch(e.target.value)}
+                  placeholder="Search dishes, naan, biryani..."
+                  aria-label="Search menu dishes"
+                  className="w-full pl-9 pr-8 py-2.5 bg-white border border-brand-dark/[0.1] rounded-full text-sm text-brand-dark placeholder:text-brand-muted/70 focus:outline-none focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/15 min-h-[42px]"
+                />
+                {dishSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setDishSearch('')}
+                    aria-label="Clear dish search"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-brand-muted hover:text-brand-dark rounded-full"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setVegOnly((v) => !v)}
+                aria-pressed={vegOnly}
+                className={`shrink-0 inline-flex items-center gap-1 px-3 py-2.5 rounded-full text-xs font-bold border transition-colors min-h-[42px] ${
+                  vegOnly
+                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                    : 'bg-white text-brand-dark border-brand-dark/[0.1] hover:border-emerald-600/40'
+                }`}
+              >
+                <Leaf className="w-3.5 h-3.5" />
+                <span>Veg</span>
+              </button>
+            </div>
+
+            <span className="hidden lg:block font-sans text-xs text-brand-accent tracking-wider font-extrabold uppercase pt-2">
               Menu Sections
             </span>
             <div className="relative flex items-center lg:block">
@@ -1774,6 +1987,7 @@ export const OrderView: React.FC<OrderViewProps> = ({
                     type="button"
                     id="order-category-btn-deals"
                     onClick={(e) => {
+                      setDishSearch('');
                       setSelectedCategory('🎁 Deals & Offers');
                       e.currentTarget.scrollIntoView({
                         behavior: 'smooth',
@@ -1781,30 +1995,35 @@ export const OrderView: React.FC<OrderViewProps> = ({
                         inline: 'center'
                       });
                     }}
-                    className={`text-left px-4 py-2.5 lg:px-5 lg:py-3 text-xs font-sans tracking-wider uppercase transition-all duration-200 lg:w-full whitespace-nowrap lg:whitespace-normal font-bold group relative flex items-center justify-between shrink-0 rounded-full active:scale-95 ${
-                      selectedCategory === '🎁 Deals & Offers' || selectedCategory === 'Deals & Offers'
-                        ? 'bg-brand-accent text-white shadow-md'
-                        : 'bg-amber-500/10 text-amber-900 hover:bg-amber-500/20 shadow-xs'
+                    className={`text-left px-4 py-2 lg:px-4 lg:py-2.5 text-xs font-sans tracking-wide transition-all duration-200 lg:w-full whitespace-nowrap lg:whitespace-normal font-bold group relative flex items-center justify-between gap-2 shrink-0 rounded-full active:scale-95 min-h-[38px] border ${
+                      !isSearchingDishes && (selectedCategory === '🎁 Deals & Offers' || selectedCategory === 'Deals & Offers')
+                        ? 'bg-brand-accent text-white border-brand-accent shadow-xs'
+                        : 'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100'
                     }`}
                   >
                     <span className="flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>Deals &amp; Combos</span>
                     </span>
-                    <span className="text-[10px] bg-white/20 text-white font-mono px-1.5 py-0.5 rounded-full">
+                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full tabular-nums ${
+                      !isSearchingDishes && (selectedCategory === '🎁 Deals & Offers' || selectedCategory === 'Deals & Offers')
+                        ? 'bg-white/20 text-white'
+                        : 'bg-amber-200/80 text-amber-950'
+                    }`}>
                       {catalogDeals.length}
                     </span>
                   </button>
                 )}
 
                 {catalogCategories.map((cat) => {
-                  const isActive = selectedCategory === cat.name;
+                  const isActive = !isSearchingDishes && selectedCategory === cat.name;
                   return (
                     <button
                       type="button"
                       id={`order-category-btn-${cat.slug || cat.name.replace(/\s+/g, '-').toLowerCase()}`}
                       key={cat.id || cat.name}
                       onClick={(e) => {
+                        setDishSearch('');
                         setSelectedCategory(cat.name);
                         e.currentTarget.scrollIntoView({
                           behavior: 'smooth',
@@ -1812,10 +2031,10 @@ export const OrderView: React.FC<OrderViewProps> = ({
                           inline: 'center'
                         });
                       }}
-                      className={`text-left px-4 py-2.5 lg:px-5 lg:py-3 text-xs font-sans tracking-wider uppercase transition-all duration-200 lg:w-full whitespace-nowrap lg:whitespace-normal font-bold group relative flex items-center justify-between shrink-0 rounded-full active:scale-95 ${
+                      className={`text-left px-4 py-2 lg:px-4 lg:py-2.5 text-xs font-sans tracking-wide transition-all duration-200 lg:w-full whitespace-nowrap lg:whitespace-normal font-bold group relative flex items-center justify-between shrink-0 rounded-full active:scale-95 min-h-[38px] border ${
                         isActive
-                          ? 'bg-brand-dark text-white shadow-md'
-                          : 'bg-white text-brand-muted hover:text-brand-dark hover:bg-brand-dark/5 shadow-xs'
+                          ? 'bg-brand-dark text-white border-brand-dark shadow-xs'
+                          : 'bg-white text-brand-muted border-brand-dark/[0.08] hover:text-brand-dark hover:border-brand-dark/20'
                       }`}
                     >
                       <span>{cat.name}</span>
@@ -1847,20 +2066,20 @@ export const OrderView: React.FC<OrderViewProps> = ({
           </div>
 
           {/* Menu Items Grid Column */}
-          <div className="lg:col-span-5 space-y-4 sm:space-y-5">
-            <div className="pb-1.5 flex justify-between items-baseline">
+          <div className="lg:col-span-5 space-y-3 sm:space-y-4">
+            <div className="flex justify-between items-baseline gap-2">
               <h2 className="text-lg sm:text-xl font-bold tracking-tight text-brand-dark">
-                {selectedCategory}
+                {isSearchingDishes ? `Results for "${dishSearch.trim()}"` : selectedCategory}
               </h2>
-              <span className="text-xs text-brand-muted font-medium">
-                {selectedCategory === '🎁 Deals & Offers' || selectedCategory === 'Deals & Offers'
-                  ? `${catalogDeals.length} deals available`
-                  : `${filteredItems.length} items`}
+              <span className="text-xs text-brand-muted font-medium shrink-0 tabular-nums">
+                {!isSearchingDishes && (selectedCategory === '🎁 Deals & Offers' || selectedCategory === 'Deals & Offers')
+                  ? `${catalogDeals.length} deals`
+                  : `${filteredItems.length} item${filteredItems.length === 1 ? '' : 's'}`}
               </span>
             </div>
 
-            {/* If Deals & Combos is selected */}
-            {(selectedCategory === '🎁 Deals & Offers' || selectedCategory === 'Deals & Offers') ? (
+            {/* If Deals & Combos is selected (and not actively searching dishes) */}
+            {!isSearchingDishes && (selectedCategory === '🎁 Deals & Offers' || selectedCategory === 'Deals & Offers') ? (
               <div className="space-y-3.5 sm:space-y-4 animate-slide-up" id="deal-items-scrollable">
                 {catalogDeals.map((deal) => (
                   <div 
@@ -1922,11 +2141,26 @@ export const OrderView: React.FC<OrderViewProps> = ({
                 ))}
               </div>
             ) : (
-              /* Regular category food list */
-              <div className="space-y-3.5 sm:space-y-4 animate-slide-up" key={selectedCategory} id="order-items-scrollable">
+              /* Regular category food list — Standard Deliveroo / Uber Eats Compact Horizontal Cards */
+              <div className="space-y-3 animate-slide-up" key={isSearchingDishes ? `search-${normalizedDishSearch}` : selectedCategory} id="order-items-scrollable">
                 {filteredItems.length === 0 ? (
-                  <div className="text-center py-12 bg-white rounded-3xl p-6 text-brand-muted text-sm font-medium">
-                    No dishes found in this category.
+                  <div className="text-center py-12 bg-white rounded-2xl border border-brand-dark/[0.08] p-6 space-y-2">
+                    <p className="text-sm font-semibold text-brand-dark">No matching dishes found</p>
+                    <p className="text-xs text-brand-muted">
+                      {isSearchingDishes ? 'Try a different keyword or clear the Veg filter.' : 'Try another menu section or clear filters.'}
+                    </p>
+                    {(isSearchingDishes || vegOnly) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDishSearch('');
+                          setVegOnly(false);
+                        }}
+                        className="mt-2 inline-flex items-center px-4 py-2 rounded-full bg-brand-dark text-white text-xs font-bold"
+                      >
+                        Reset Filters
+                      </button>
+                    )}
                   </div>
                 ) : (
                   filteredItems.map((item) => {
@@ -1935,79 +2169,180 @@ export const OrderView: React.FC<OrderViewProps> = ({
                     const applicableGroups = getOptionGroupsForItem(item);
                     const hasCustomizations = (item.sizeOptions && item.sizeOptions.length > 0) || applicableGroups.length > 0;
 
+                    // Find matching cart items for live quantity stepper / badge
+                    const matchingCartItems = cart.filter((c) => String(c.menuItem.id) === String(item.id));
+                    const totalQtyInCart = matchingCartItems.reduce((sum, c) => sum + c.quantity, 0);
+                    const simpleCartEntry = !hasCustomizations ? matchingCartItems[0] : undefined;
+                    const hasImage = Boolean(item.imageUrl && item.imageUrl.trim());
+
                     return (
                       <div 
                         key={item.id} 
                         id={`dish-card-${item.id}`}
-                        className={`p-4 sm:p-6 bg-white rounded-2xl shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.06)] transition-all duration-200 flex flex-col justify-between space-y-3.5 sm:space-y-4 ${
-                          item.isSoldOut ? 'opacity-60 bg-gray-50' : ''
+                        onClick={() => {
+                          if (!item.isSoldOut && hasCustomizations) {
+                            handleOpenCustomization(item);
+                          }
+                        }}
+                        className={`p-4 bg-white rounded-2xl border border-brand-dark/[0.08] shadow-[0_2px_10px_rgba(44,38,33,0.04)] hover:shadow-[0_6px_20px_rgba(44,38,33,0.08)] transition-all duration-200 flex items-stretch justify-between gap-3.5 ${
+                          item.isSoldOut ? 'opacity-60 bg-stone-50' : hasCustomizations ? 'cursor-pointer' : ''
                         }`}
                       >
-                        <div className="space-y-1.5 sm:space-y-2">
-                          <div className="flex justify-between items-start gap-3">
-                            <div>
-                              <h3 className="text-base sm:text-lg font-bold text-brand-dark flex items-center gap-1.5 leading-snug">
+                        {/* Left Info Column */}
+                        <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
+                          <div className="space-y-1">
+                            <div className="flex items-start gap-1.5 flex-wrap">
+                              <h3 className="text-[15px] sm:text-base font-bold text-brand-dark leading-snug">
                                 {item.name}
-                                {item.isVeg && (
-                                  <span className="w-2 h-2 bg-emerald-500 inline-block rounded-full ring-2 ring-emerald-100" title="Veg Available"></span>
-                                )}
                               </h3>
+                              {item.isVeg && (
+                                <span
+                                  className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-md shrink-0 mt-0.5"
+                                  title="Vegetarian"
+                                >
+                                  <Leaf className="w-2.5 h-2.5" />
+                                  Veg
+                                </span>
+                              )}
                               {item.isSoldOut && (
-                                <span className="inline-block mt-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">
-                                  SOLD OUT TODAY
+                                <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-rose-700 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded-md shrink-0 mt-0.5">
+                                  Sold Out
                                 </span>
                               )}
                             </div>
-                            <span className="text-sm sm:text-base font-extrabold text-brand-dark shrink-0">
-                              &euro;{activePrice.toFixed(2)}
-                            </span>
+
+                            {item.description && (
+                              <p className="text-[13px] text-brand-muted leading-relaxed line-clamp-2">
+                                {item.description}
+                              </p>
+                            )}
                           </div>
 
-                          {item.description && (
-                            <p className="text-xs sm:text-sm text-brand-muted leading-relaxed font-normal">
-                              {item.description}
-                            </p>
-                          )}
+                          <div className="flex items-center flex-wrap gap-2 pt-0.5">
+                            <span className="text-sm sm:text-[15px] font-extrabold text-brand-dark tabular-nums">
+                              &euro;{activePrice.toFixed(2)}
+                            </span>
 
-                          {/* Quick customization teaser badge */}
-                          {applicableGroups.length > 0 && !item.isSoldOut && (
-                            <div className="flex flex-wrap gap-1.5 pt-1">
-                              {applicableGroups.map((grp) => (
-                                <span key={grp.id} className="text-[10px] font-semibold bg-brand-dark/5 text-brand-dark px-2 py-0.5 rounded-full flex items-center gap-1">
-                                  <Sliders className="w-2.5 h-2.5 text-brand-accent" />
-                                  <span>{grp.title}</span>
-                                </span>
-                              ))}
+                            {hasCustomizations && !item.isSoldOut && (
+                              <span className="text-[11px] font-medium text-brand-muted bg-brand-dark/[0.04] px-2 py-0.5 rounded-md inline-flex items-center gap-1">
+                                <Sliders className="w-2.5 h-2.5 text-brand-accent" />
+                                Customisable
+                              </span>
+                            )}
+
+                            {totalQtyInCart > 0 && hasCustomizations && (
+                              <span className="text-[11px] font-bold text-brand-accent bg-brand-accent/10 px-2 py-0.5 rounded-md tabular-nums">
+                                {totalQtyInCart} in basket
+                              </span>
+                            )}
+
+                            <span
+                              id={`added-notif-${item.id}`}
+                              className="text-[11px] font-bold text-emerald-600 opacity-0 transition-opacity duration-300"
+                            >
+                              ✓ Added
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Right Column: Optional Dish Thumbnail (12px inner radius) + Compact Action / Stepper */}
+                        <div
+                          className={`shrink-0 flex flex-col items-end ${hasImage ? 'justify-between' : 'justify-center'}`}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {hasImage ? (
+                            <div className="relative w-[92px] sm:w-[104px] aspect-square rounded-xl overflow-hidden bg-brand-beige border border-brand-dark/[0.06]">
+                              <img
+                                src={item.imageUrl}
+                                alt={item.name}
+                                loading="lazy"
+                                className="w-full h-full object-cover"
+                              />
+                              {!item.isSoldOut && (
+                                <div className="absolute bottom-1.5 right-1.5 left-1.5 flex justify-end">
+                                  {simpleCartEntry ? (
+                                    <div className="inline-flex items-center bg-brand-dark text-white rounded-full p-0.5 shadow-md">
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          simpleCartEntry.quantity <= 1
+                                            ? removeFromCart(simpleCartEntry.id)
+                                            : updateQuantity(simpleCartEntry.id, -1)
+                                        }
+                                        className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-white/15 active:scale-90 transition-all"
+                                        aria-label={`Remove one ${item.name}`}
+                                      >
+                                        <Minus className="w-3.5 h-3.5" />
+                                      </button>
+                                      <span className="text-xs font-bold px-1.5 tabular-nums min-w-[18px] text-center">
+                                        {simpleCartEntry.quantity}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={() => updateQuantity(simpleCartEntry.id, 1)}
+                                        className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-white/15 active:scale-90 transition-all"
+                                        aria-label={`Add one more ${item.name}`}
+                                      >
+                                        <Plus className="w-3.5 h-3.5" />
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      id={`add-to-cart-btn-${item.id}`}
+                                      onClick={() => handleOpenCustomization(item)}
+                                      aria-label={`Add ${item.name} to basket`}
+                                      className="w-8 h-8 rounded-full bg-white text-brand-dark hover:bg-brand-accent hover:text-white border border-brand-dark/10 shadow-md flex items-center justify-center active:scale-90 transition-all"
+                                    >
+                                      <Plus className="w-4 h-4 stroke-[2.5]" />
+                                    </button>
+                                  )}
+                                </div>
+                              )}
                             </div>
+                          ) : (
+                            /* Text-only compact card action */
+                            !item.isSoldOut && (
+                              simpleCartEntry ? (
+                                <div className="inline-flex items-center bg-brand-dark text-white rounded-full p-1 shadow-xs">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      simpleCartEntry.quantity <= 1
+                                        ? removeFromCart(simpleCartEntry.id)
+                                        : updateQuantity(simpleCartEntry.id, -1)
+                                    }
+                                    className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/15 active:scale-90 transition-all"
+                                    aria-label={`Remove one ${item.name}`}
+                                  >
+                                    <Minus className="w-3.5 h-3.5" />
+                                  </button>
+                                  <span className="text-xs font-bold px-2 tabular-nums min-w-[22px] text-center">
+                                    {simpleCartEntry.quantity}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => updateQuantity(simpleCartEntry.id, 1)}
+                                    className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/15 active:scale-90 transition-all"
+                                    aria-label={`Add one more ${item.name}`}
+                                  >
+                                    <Plus className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  id={`add-to-cart-btn-${item.id}`}
+                                  onClick={() => handleOpenCustomization(item)}
+                                  className="inline-flex items-center gap-1 px-4 py-2 rounded-full bg-brand-dark text-white hover:bg-brand-accent text-xs font-bold shadow-xs active:scale-95 transition-all min-h-[40px]"
+                                >
+                                  <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                                  <span>{hasCustomizations ? 'Choose' : 'Add'}</span>
+                                </button>
+                              )
+                            )
                           )}
                         </div>
-
-                        {/* Core action button */}
-                        <div className="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                          <span 
-                            id={`added-notif-${item.id}`}
-                            className="text-xs font-bold text-emerald-600 opacity-0 transition-opacity duration-300 flex items-center"
-                          >
-                            ✓ ADDED TO BASKET
-                          </span>
-
-                          <button
-                            type="button"
-                            id={`add-to-cart-btn-${item.id}`}
-                            disabled={item.isSoldOut}
-                            onClick={() => handleOpenCustomization(item)}
-                            className={`w-full sm:w-auto px-6 py-3 sm:py-2.5 text-xs sm:text-sm font-bold uppercase tracking-wider transition-all rounded-full shadow-sm hover:shadow-md active:scale-[0.98] flex items-center justify-center space-x-2 min-h-[44px] ${
-                              item.isSoldOut
-                                ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                                : 'bg-brand-dark text-white hover:bg-brand-accent'
-                            }`}
-                          >
-                            <span>{hasCustomizations ? 'CUSTOMIZE & ADD' : 'ADD TO BASKET'}</span>
-                            <span>&bull;</span>
-                            <span>&euro;{activePrice.toFixed(2)}</span>
-                          </button>
-                        </div>
-
                       </div>
                     );
                   })
@@ -2016,8 +2351,8 @@ export const OrderView: React.FC<OrderViewProps> = ({
             )}
           </div>
 
-          {/* Right Checkout Basket Column (Desktop) */}
-          <div className="lg:col-span-4 bg-white rounded-3xl shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-6 space-y-5 lg:sticky lg:top-24">
+          {/* Right Checkout Basket Column (Desktop only — mobile uses floating dock) */}
+          <div className="hidden lg:block lg:col-span-4 bg-white rounded-2xl border border-brand-dark/[0.08] shadow-[0_4px_20px_rgba(44,38,33,0.04)] p-5 space-y-4 lg:sticky lg:top-24">
             <div className="flex items-center justify-between border-b border-brand-dark/5 pb-3.5">
               <div className="flex items-center space-x-2.5">
                 <div className="w-8 h-8 rounded-xl bg-brand-accent/10 text-brand-accent flex items-center justify-center">
@@ -2317,434 +2652,370 @@ export const OrderView: React.FC<OrderViewProps> = ({
       )}
 
       {/* Interactive Food Customization & Upsell Popup Modal (Deliveroo / UberEats style) */}
-      {customizationItem && createPortal(
-        (() => {
-          const applicableGroups = getOptionGroupsForItem(customizationItem);
-          const baseItemPrice = customizationSize ? customizationSize.price : customizationItem.price;
-          const allSelectedMods: SelectedModifier[] = (Object.values(customizationModifiers) as SelectedModifier[][]).flat();
-          const modsExtra = allSelectedMods.reduce((acc: number, m: SelectedModifier) => acc + (m.price || 0) * (m.quantity || 1), 0);
-          const customizationTotal = (baseItemPrice + modsExtra) * customizationQuantity;
+      {/* Dish Customization Bottom Sheet (Native <dialog> with sticky footer) */}
+      {customizationItem && (() => {
+        const applicableGroups = getOptionGroupsForItem(customizationItem);
+        const baseItemPrice = customizationSize ? customizationSize.price : customizationItem.price;
+        const allSelectedMods: SelectedModifier[] = (Object.values(customizationModifiers) as SelectedModifier[][]).flat();
+        const modsExtra = allSelectedMods.reduce((acc: number, m: SelectedModifier) => acc + (m.price || 0) * (m.quantity || 1), 0);
+        const customizationTotal = (baseItemPrice + modsExtra) * customizationQuantity;
 
-          const isMandatorySatisfied = applicableGroups.every(grp => {
-            if (grp.minSelection <= 0) return true;
-            const count = (customizationModifiers[String(grp.id)] || []).reduce((sum, m) => sum + (m.quantity || 1), 0);
-            return count >= grp.minSelection;
-          });
+        const isMandatorySatisfied = applicableGroups.every(grp => {
+          if (grp.minSelection <= 0) return true;
+          const count = (customizationModifiers[String(grp.id)] || []).reduce((sum, m) => sum + (m.quantity || 1), 0);
+          return count >= grp.minSelection;
+        });
 
-          return (
-            <div 
-              className="fixed inset-0 bg-black/60 z-[9999] flex items-center justify-center p-3 sm:p-4 backdrop-blur-xs animate-fade-in overflow-y-auto"
-              onClick={() => setCustomizationItem(null)}
-            >
-              <div 
-                className="relative my-auto bg-white max-w-lg w-full p-5 sm:p-7 shadow-2xl rounded-3xl text-left space-y-5 animate-scale-up max-h-[90vh] overflow-y-auto"
-                onClick={(e) => e.stopPropagation()}
-              >
-                {/* Header with Close */}
-                <div className="flex items-start justify-between border-b border-brand-dark/5 pb-4">
-                  <div className="space-y-1 pr-3">
-                    <span className="text-[11px] font-bold text-brand-accent uppercase tracking-widest block">
-                      {customizationItem.category}
-                    </span>
-                    <h3 className="text-lg sm:text-xl font-bold text-brand-dark flex items-center gap-2">
-                      {customizationItem.name}
-                      {customizationItem.isVeg && (
-                        <span className="w-2.5 h-2.5 bg-emerald-500 inline-block rounded-full ring-2 ring-emerald-100" title="Vegetarian"></span>
-                      )}
-                    </h3>
-                    {customizationItem.description && (
-                      <p className="text-xs sm:text-sm text-brand-muted leading-relaxed font-normal">
-                        {customizationItem.description}
-                      </p>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setCustomizationItem(null)}
-                    className="text-brand-muted hover:text-brand-dark p-2 rounded-full hover:bg-brand-dark/5 transition-colors shrink-0"
-                    aria-label="Close customizer"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-
-                {/* Size options if available */}
-                {customizationItem.sizeOptions && customizationItem.sizeOptions.length > 0 && (
-                  <div className="space-y-2 bg-brand-dark/[0.02] p-4 rounded-2xl border border-brand-dark/5">
-                    <div className="flex justify-between items-center">
-                      <label className="text-xs font-bold text-brand-dark uppercase tracking-wider block">
-                        Choose Portion Size <span className="text-red-500">*</span>
-                      </label>
-                      <span className="text-[10px] bg-brand-dark text-white px-2 py-0.5 rounded-full font-bold">
-                        REQUIRED
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                      {customizationItem.sizeOptions.map((opt) => {
-                        const isSelected = customizationSize?.name === opt.name;
-                        return (
-                          <button
-                            key={opt.name}
-                            type="button"
-                            onClick={() => setCustomizationSize(opt)}
-                            className={`py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all rounded-full flex flex-col items-center justify-center active:scale-95 ${
-                              isSelected
-                                ? 'bg-brand-dark text-white shadow-sm'
-                                : 'bg-white border border-brand-dark/10 text-brand-dark hover:bg-brand-dark/5'
-                            }`}
-                          >
-                            <span>{opt.name}</span>
-                            <span className={`text-[11px] font-mono ${isSelected ? 'text-white/80' : 'text-brand-muted'}`}>
-                              &euro;{opt.price.toFixed(2)}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* Option Groups (Modifiers, Sauces, Included Drinks/Sides, Addons) */}
-                {applicableGroups.map((group) => {
-                  const gid = String(group.id);
-                  const selectedInGroup = customizationModifiers[gid] || [];
-                  const groupTotalQty = selectedInGroup.reduce((sum, m) => sum + (m.quantity || 1), 0);
-                  const isMandatory = group.minSelection > 0;
-                  const isSatisfied = groupTotalQty >= group.minSelection;
-
-                  return (
-                    <div key={group.id} className="space-y-2.5 bg-brand-dark/[0.02] p-4 rounded-2xl border border-brand-dark/5">
-                      <div className="flex justify-between items-baseline gap-2">
-                        <div>
-                          <h4 className="text-xs sm:text-sm font-bold text-brand-dark uppercase tracking-wider">
-                            {group.title}
-                            {isMandatory && <span className="text-red-500 ml-1">*</span>}
-                          </h4>
-                          <span className="text-[11px] text-brand-muted">
-                            {isMandatory
-                              ? `Select ${group.minSelection === 1 ? '1 option' : `at least ${group.minSelection} options`}`
-                              : `Optional (up to ${group.maxSelection})`}
-                          </span>
-                        </div>
-                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
-                          isSatisfied
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : isMandatory
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-brand-dark/5 text-brand-muted'
-                        }`}>
-                          {isSatisfied ? 'Completed' : isMandatory ? 'Required' : 'Optional'}
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                        {group.options.map((option) => {
-                          const selectedMod = selectedInGroup.find(m => String(m.optionId) === String(option.id));
-                          const isSelected = Boolean(selectedMod);
-                          const optQty = selectedMod?.quantity || 1;
-                          const price = option.priceModifier || 0;
-                          const totalOptionPrice = price * optQty;
-
-                          return (
-                            <div
-                              key={option.id}
-                              onClick={() => {
-                                if (group.maxSelection === 1) {
-                                  handleToggleModifierOption(group, option);
-                                } else if (!isSelected) {
-                                  handleUpdateModifierQuantity(group, option, 1);
-                                }
-                              }}
-                              className={`p-3 rounded-2xl text-left transition-all flex items-center justify-between gap-2 cursor-pointer ${
-                                isSelected
-                                  ? 'bg-brand-dark text-white shadow-sm'
-                                  : 'bg-white border border-brand-dark/10 text-brand-dark hover:bg-brand-dark/5'
-                              }`}
-                            >
-                              <div className="flex items-center space-x-2.5 min-w-0 flex-1">
-                                <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] shrink-0 ${
-                                  isSelected
-                                    ? 'bg-white text-brand-dark font-bold'
-                                    : 'border border-brand-dark/30 text-transparent'
-                                }`}>
-                                  ✓
-                                </span>
-                                <div className="min-w-0">
-                                  <span className="text-xs sm:text-sm font-semibold leading-snug block break-words">
-                                    {option.name}
-                                  </span>
-                                  {isSelected && group.maxSelection > 1 && optQty > 1 && (
-                                    <span className="text-[10px] text-brand-accent font-bold font-mono">
-                                      {optQty} selected
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-
-                              <div className="flex items-center gap-2 shrink-0">
-                                {group.maxSelection > 1 && isSelected ? (
-                                  <div 
-                                    className="flex items-center space-x-1 bg-white/20 p-1 rounded-full shrink-0" 
-                                    onClick={(e) => e.stopPropagation()}
-                                  >
-                                    <button
-                                      type="button"
-                                      onClick={() => handleUpdateModifierQuantity(group, option, -1)}
-                                      className="w-5 h-5 rounded-full flex items-center justify-center bg-white text-brand-dark hover:bg-rose-50 hover:text-rose-700 transition-all font-bold text-xs"
-                                      aria-label="Decrease quantity"
-                                    >
-                                      -
-                                    </button>
-                                    <span className="text-xs font-bold text-white px-1.5 min-w-[16px] text-center">
-                                      {optQty}
-                                    </span>
-                                    <button
-                                      type="button"
-                                      disabled={groupTotalQty >= group.maxSelection}
-                                      onClick={() => handleUpdateModifierQuantity(group, option, 1)}
-                                      className="w-5 h-5 rounded-full flex items-center justify-center bg-white text-brand-dark hover:bg-brand-accent hover:text-white transition-all font-bold text-xs disabled:opacity-40"
-                                      aria-label="Increase quantity"
-                                    >
-                                      +
-                                    </button>
-                                  </div>
-                                ) : (
-                                  <span className={`text-xs font-mono shrink-0 ${
-                                    isSelected ? 'text-white/90' : price > 0 ? 'text-brand-accent font-bold' : 'text-brand-muted'
-                                  }`}>
-                                    {price > 0 ? `+€${price.toFixed(2)}` : 'Free'}
-                                  </span>
-                                )}
-                                {group.maxSelection > 1 && isSelected && price > 0 && (
-                                  <span className="text-xs font-mono text-white/90 shrink-0 font-bold">
-                                    +€{totalOptionPrice.toFixed(2)}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })}
-
-                {/* Special Instructions for Chef */}
-                <div className="space-y-1.5">
-                  <label htmlFor="modal-custom-notes" className="block text-xs text-brand-accent tracking-wider font-bold uppercase">
-                    Special Instructions for Chef (Optional)
-                  </label>
-                  <input
-                    id="modal-custom-notes"
-                    type="text"
-                    placeholder="e.g., extra crispy, sauce on side, mild chili..."
-                    value={customizationNotes}
-                    onChange={(e) => setCustomizationNotes(e.target.value)}
-                    className="w-full text-sm sm:text-base px-3.5 py-2.5 bg-brand-dark/[0.03] focus:bg-white focus:ring-2 focus:ring-brand-accent/20 outline-none rounded-xl placeholder:text-brand-muted/50 transition-all"
-                  />
-                </div>
-
-                {/* Quantity & Add to Basket footer */}
-                <div className="pt-2 flex flex-col sm:flex-row items-center gap-3 border-t border-brand-dark/5">
-                  {/* Quantity Stepper */}
-                  <div className="flex items-center space-x-2 bg-brand-dark/[0.05] p-1.5 rounded-full w-full sm:w-auto justify-center">
-                    <button
-                      type="button"
-                      onClick={() => setCustomizationQuantity(q => Math.max(1, q - 1))}
-                      disabled={customizationQuantity <= 1}
-                      className="w-8 h-8 rounded-full flex items-center justify-center text-brand-dark bg-white hover:bg-brand-dark hover:text-white transition-all active:scale-90 disabled:opacity-40"
-                      aria-label="Decrease quantity"
-                    >
-                      <Minus className="w-3.5 h-3.5" />
-                    </button>
-                    <span className="text-sm font-bold text-brand-dark px-3 min-w-[28px] text-center">
-                      {customizationQuantity}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setCustomizationQuantity(q => q + 1)}
-                      className="w-8 h-8 rounded-full flex items-center justify-center text-brand-dark bg-white hover:bg-brand-dark hover:text-white transition-all active:scale-90"
-                      aria-label="Increase quantity"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-
-                  {/* Add to Basket Action */}
-                  <button
-                    type="button"
-                    disabled={!isMandatorySatisfied}
-                    onClick={handleConfirmCustomization}
-                    className={`flex-1 w-full py-3.5 px-6 text-xs sm:text-sm font-bold uppercase tracking-wider rounded-full shadow-md active:scale-95 transition-all flex items-center justify-center gap-2 min-h-[46px] ${
-                      isMandatorySatisfied
-                        ? 'bg-brand-accent hover:bg-brand-dark text-white'
-                        : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                    }`}
-                  >
-                    <span>{isMandatorySatisfied ? 'ADD TO BASKET' : 'SELECT REQUIRED OPTIONS'}</span>
-                    <span>&bull;</span>
-                    <span className="font-mono">&euro;{customizationTotal.toFixed(2)}</span>
-                  </button>
-                </div>
-
-              </div>
-            </div>
-          );
-        })(),
-        document.body
-      )}
-
-      {/* Combo Deal Customizer Modal */}
-      {dealModalItem && createPortal(
-        <div 
-          className="fixed inset-0 bg-black/60 z-[9999] flex items-center justify-center p-3 sm:p-4 backdrop-blur-xs animate-fade-in overflow-y-auto"
-          onClick={() => setDealModalItem(null)}
-        >
-          <div 
-            className="relative my-auto bg-white max-w-lg w-full p-5 sm:p-7 shadow-2xl rounded-3xl text-left space-y-5 animate-scale-up max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Header */}
-            <div className="flex items-start justify-between border-b border-brand-dark/5 pb-4">
-              <div className="space-y-1 pr-3">
-                <span className="text-[11px] font-bold text-brand-accent uppercase tracking-widest block">
-                  {dealModalItem.badgeText || 'COMBO DEAL'}
+        return (
+          <BottomSheetDialog
+            open={Boolean(customizationItem)}
+            onClose={() => setCustomizationItem(null)}
+            titleId="dish-customizer-title"
+            eyebrow={customizationItem.category}
+            title={customizationItem.name}
+            subtitle={customizationItem.description || undefined}
+            headerBadge={
+              customizationItem.isVeg ? (
+                <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-md">
+                  <Leaf className="w-2.5 h-2.5" />
+                  Veg
                 </span>
-                <h3 className="text-lg sm:text-xl font-bold text-brand-dark">
-                  {dealModalItem.title}
-                </h3>
-                {dealModalItem.description && (
-                  <p className="text-xs sm:text-sm text-brand-muted leading-relaxed font-normal">
-                    {dealModalItem.description}
-                  </p>
-                )}
+              ) : undefined
+            }
+            footer={
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-1 bg-brand-dark/[0.06] p-1 rounded-full shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setCustomizationQuantity(q => Math.max(1, q - 1))}
+                    disabled={customizationQuantity <= 1}
+                    className="w-9 h-9 rounded-full flex items-center justify-center text-brand-dark bg-white hover:bg-brand-dark hover:text-white transition-all active:scale-90 disabled:opacity-40"
+                    aria-label="Decrease quantity"
+                  >
+                    <Minus className="w-3.5 h-3.5" />
+                  </button>
+                  <span className="text-sm font-bold text-brand-dark px-2.5 min-w-[26px] text-center tabular-nums">
+                    {customizationQuantity}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setCustomizationQuantity(q => q + 1)}
+                    className="w-9 h-9 rounded-full flex items-center justify-center text-brand-dark bg-white hover:bg-brand-dark hover:text-white transition-all active:scale-90"
+                    aria-label="Increase quantity"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={!isMandatorySatisfied}
+                  onClick={handleConfirmCustomization}
+                  className={`flex-1 py-3.5 px-5 text-xs sm:text-sm font-bold uppercase tracking-wider rounded-full shadow-sm active:scale-[0.98] transition-all flex items-center justify-center gap-2 min-h-[48px] tabular-nums ${
+                    isMandatorySatisfied
+                      ? 'bg-brand-accent hover:bg-brand-dark text-white'
+                      : 'bg-stone-200 text-stone-500 cursor-not-allowed'
+                  }`}
+                >
+                  <span>{isMandatorySatisfied ? 'Add to Basket' : 'Select Required'}</span>
+                  <span>&bull;</span>
+                  <span>&euro;{customizationTotal.toFixed(2)}</span>
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setDealModalItem(null)}
-                className="text-brand-muted hover:text-brand-dark p-2 rounded-full hover:bg-brand-dark/5 transition-colors shrink-0"
-                aria-label="Close deal modal"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+            }
+          >
+            {/* Size options if available */}
+            {customizationItem.sizeOptions && customizationItem.sizeOptions.length > 0 && (
+              <div className="space-y-2.5 bg-brand-beige/60 p-4 rounded-2xl border border-brand-dark/[0.06]">
+                <div className="flex justify-between items-center">
+                  <span className="text-xs font-bold text-brand-dark uppercase tracking-wider">
+                    Choose Portion Size <span className="text-brand-accent">*</span>
+                  </span>
+                  <span className="text-[10px] bg-brand-dark text-white px-2 py-0.5 rounded-md font-bold uppercase">
+                    Required
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {customizationItem.sizeOptions.map((opt) => {
+                    const isSelected = customizationSize?.name === opt.name;
+                    return (
+                      <button
+                        key={opt.name}
+                        type="button"
+                        onClick={() => setCustomizationSize(opt)}
+                        className={`py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all rounded-xl border flex flex-col items-center justify-center active:scale-95 min-h-[52px] ${
+                          isSelected
+                            ? 'bg-brand-dark text-white border-brand-dark shadow-xs'
+                            : 'bg-white border-brand-dark/10 text-brand-dark hover:border-brand-dark/25'
+                        }`}
+                      >
+                        <span>{opt.name}</span>
+                        <span className={`text-[11px] tabular-nums ${isSelected ? 'text-white/80' : 'text-brand-muted'}`}>
+                          &euro;{opt.price.toFixed(2)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
-            {/* Deal Steps */}
-            <div className="space-y-4">
-              {dealModalItem.steps.map((step, idx) => {
-                const stepProducts = catalogProducts.filter(p => p.category === step.categoryName || String(p.categoryId) === String(step.categoryId));
-                const currentSelected = dealStepSelections[idx] || [];
+            {/* Option Groups (Modifiers, Sauces, Included Drinks/Sides, Addons) */}
+            {applicableGroups.map((group) => {
+              const gid = String(group.id);
+              const selectedInGroup = customizationModifiers[gid] || [];
+              const groupTotalQty = selectedInGroup.reduce((sum, m) => sum + (m.quantity || 1), 0);
+              const isMandatory = group.minSelection > 0;
+              const isSatisfied = groupTotalQty >= group.minSelection;
 
-                return (
-                  <div key={idx} className="space-y-2 bg-brand-dark/[0.02] p-4 rounded-2xl border border-brand-dark/5">
-                    <div className="flex justify-between items-baseline">
-                      <h4 className="text-xs sm:text-sm font-bold text-brand-dark uppercase tracking-wider">
-                        {step.stepName}
-                      </h4>
-                      <span className="text-[11px] text-brand-muted font-semibold">
-                        Pick {step.count || 1}
+              return (
+                <div key={group.id} className="space-y-2.5 bg-brand-beige/60 p-4 rounded-2xl border border-brand-dark/[0.06]">
+                  <div className="flex justify-between items-baseline gap-2">
+                    <div>
+                      <h2 className="text-xs sm:text-sm font-bold text-brand-dark uppercase tracking-wider">
+                        {group.title}
+                        {isMandatory && <span className="text-brand-accent ml-1">*</span>}
+                      </h2>
+                      <span className="text-[11px] text-brand-muted">
+                        {isMandatory
+                          ? `Select ${group.minSelection === 1 ? '1 option' : `at least ${group.minSelection} options`}`
+                          : `Optional (up to ${group.maxSelection})`}
                       </span>
                     </div>
+                    <span className={`text-[10px] px-2 py-0.5 rounded-md font-bold uppercase tracking-wider ${
+                      isSatisfied
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : isMandatory
+                        ? 'bg-amber-100 text-amber-800'
+                        : 'bg-brand-dark/[0.06] text-brand-muted'
+                    }`}>
+                      {isSatisfied ? 'Done' : isMandatory ? 'Required' : 'Optional'}
+                    </span>
+                  </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 max-h-48 overflow-y-auto pr-1">
-                      {stepProducts.map((p) => {
-                        const isChosen = currentSelected.some(s => s.id === p.id);
-                        return (
-                          <button
-                            key={p.id}
-                            type="button"
-                            onClick={() => {
-                              if (step.count === 1) {
-                                setDealStepSelections(prev => ({ ...prev, [idx]: [p] }));
-                              } else {
-                                if (isChosen) {
-                                  setDealStepSelections(prev => ({ ...prev, [idx]: currentSelected.filter(s => s.id !== p.id) }));
-                                } else {
-                                  if (currentSelected.length < (step.count || 1)) {
-                                    setDealStepSelections(prev => ({ ...prev, [idx]: [...currentSelected, p] }));
-                                  }
-                                }
-                              }
-                            }}
-                            className={`p-3 rounded-2xl text-left transition-all flex items-center justify-between gap-2 active:scale-95 cursor-pointer ${
-                              isChosen
-                                ? 'bg-brand-dark text-white shadow-sm'
-                                : 'bg-white border border-brand-dark/10 text-brand-dark hover:bg-brand-dark/5'
-                            }`}
-                          >
-                            <span className="text-xs sm:text-sm font-semibold leading-snug break-words">{p.name}</span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
+                    {group.options.map((option) => {
+                      const selectedMod = selectedInGroup.find(m => String(m.optionId) === String(option.id));
+                      const isSelected = Boolean(selectedMod);
+                      const optQty = selectedMod?.quantity || 1;
+                      const price = option.priceModifier || 0;
+                      const totalOptionPrice = price * optQty;
+
+                      return (
+                        <div
+                          key={option.id}
+                          onClick={() => {
+                            if (group.maxSelection === 1) {
+                              handleToggleModifierOption(group, option);
+                            } else if (!isSelected) {
+                              handleUpdateModifierQuantity(group, option, 1);
+                            }
+                          }}
+                          className={`p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-2 cursor-pointer min-h-[48px] ${
+                            isSelected
+                              ? 'bg-brand-dark text-white border-brand-dark shadow-xs'
+                              : 'bg-white border-brand-dark/10 text-brand-dark hover:border-brand-dark/25'
+                          }`}
+                        >
+                          <div className="flex items-center space-x-2.5 min-w-0 flex-1">
                             <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] shrink-0 ${
-                              isChosen ? 'bg-white text-brand-dark font-bold' : 'border border-brand-dark/30 text-transparent'
+                              isSelected
+                                ? 'bg-white text-brand-dark font-bold'
+                                : 'border border-brand-dark/30 text-transparent'
                             }`}>
                               ✓
                             </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                            <div className="min-w-0">
+                              <span className="text-xs sm:text-sm font-semibold leading-snug block break-words">
+                                {option.name}
+                              </span>
+                              {isSelected && group.maxSelection > 1 && optQty > 1 && (
+                                <span className="text-[10px] text-amber-300 font-bold">
+                                  {optQty} selected
+                                </span>
+                              )}
+                            </div>
+                          </div>
 
-            {/* Deal Chef Notes */}
+                          <div className="flex items-center gap-2 shrink-0">
+                            {group.maxSelection > 1 && isSelected ? (
+                              <div 
+                                className="flex items-center space-x-1 bg-white/20 p-1 rounded-full shrink-0" 
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => handleUpdateModifierQuantity(group, option, -1)}
+                                  className="w-6 h-6 rounded-full flex items-center justify-center bg-white text-brand-dark hover:bg-rose-50 hover:text-rose-700 transition-all font-bold text-xs"
+                                  aria-label="Decrease quantity"
+                                >
+                                  -
+                                </button>
+                                <span className="text-xs font-bold text-white px-1.5 min-w-[16px] text-center tabular-nums">
+                                  {optQty}
+                                </span>
+                                <button
+                                  type="button"
+                                  disabled={groupTotalQty >= group.maxSelection}
+                                  onClick={() => handleUpdateModifierQuantity(group, option, 1)}
+                                  className="w-6 h-6 rounded-full flex items-center justify-center bg-white text-brand-dark hover:bg-brand-accent hover:text-white transition-all font-bold text-xs disabled:opacity-40"
+                                  aria-label="Increase quantity"
+                                >
+                                  +
+                                </button>
+                              </div>
+                            ) : (
+                              <span className={`text-xs tabular-nums shrink-0 ${
+                                isSelected ? 'text-white/90' : price > 0 ? 'text-brand-accent font-bold' : 'text-brand-muted'
+                              }`}>
+                                {price > 0 ? `+€${price.toFixed(2)}` : 'Free'}
+                              </span>
+                            )}
+                            {group.maxSelection > 1 && isSelected && price > 0 && (
+                              <span className="text-xs tabular-nums text-white/90 shrink-0 font-bold">
+                                +€{totalOptionPrice.toFixed(2)}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* Special Instructions for Chef */}
             <div className="space-y-1.5">
-              <label htmlFor="deal-notes" className="block text-xs text-brand-accent tracking-wider font-bold uppercase">
-                Instructions for Deal (Optional)
+              <label htmlFor="modal-custom-notes" className="block text-xs font-bold text-brand-dark">
+                Special Instructions for Chef <span className="text-brand-muted font-normal">(optional)</span>
               </label>
               <input
-                id="deal-notes"
+                id="modal-custom-notes"
+                name="customNotes"
                 type="text"
-                placeholder="e.g. no onions on burger, garlic naan preferred..."
-                value={dealNotes}
-                onChange={(e) => setDealNotes(e.target.value)}
-                className="w-full text-sm sm:text-base px-3.5 py-2.5 bg-brand-dark/[0.03] focus:bg-white focus:ring-2 focus:ring-brand-accent/20 outline-none rounded-xl placeholder:text-brand-muted/50 transition-all"
+                placeholder="e.g., extra crispy, sauce on side, mild chili..."
+                value={customizationNotes}
+                onChange={(e) => setCustomizationNotes(e.target.value)}
+                className="w-full text-base px-3.5 py-2.5 bg-white border border-brand-dark/15 focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/15 outline-none rounded-xl min-h-[48px] placeholder:text-brand-muted/60 transition-all"
               />
             </div>
+          </BottomSheetDialog>
+        );
+      })()}
 
-            {/* Modal Actions */}
-            <div className="pt-2 flex items-center gap-2.5 border-t border-brand-dark/5">
+      {/* Combo Deal Customizer Bottom Sheet (Native <dialog> with sticky footer) */}
+      {dealModalItem && (
+        <BottomSheetDialog
+          open={Boolean(dealModalItem)}
+          onClose={() => setDealModalItem(null)}
+          titleId="deal-customizer-title"
+          eyebrow={dealModalItem.badgeText || 'Combo Deal'}
+          title={dealModalItem.title}
+          subtitle={dealModalItem.description || undefined}
+          footer={
+            <div className="flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => setDealModalItem(null)}
-                className="flex-1 py-3 px-4 text-xs sm:text-sm font-bold uppercase tracking-wider bg-brand-dark/5 hover:bg-brand-dark/10 text-brand-dark rounded-full transition-colors min-h-[44px]"
+                className="px-5 py-3.5 text-xs sm:text-sm font-bold uppercase tracking-wider bg-brand-dark/[0.06] hover:bg-brand-dark/10 text-brand-dark rounded-full transition-colors min-h-[48px]"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleConfirmDeal}
-                className="flex-2 py-3 px-4 text-xs sm:text-sm font-bold uppercase tracking-wider bg-brand-accent text-white hover:bg-brand-dark rounded-full shadow-sm active:scale-95 transition-all flex items-center justify-center gap-1.5 min-h-[44px]"
+                className="flex-1 py-3.5 px-5 text-xs sm:text-sm font-bold uppercase tracking-wider bg-brand-accent text-white hover:bg-brand-dark rounded-full shadow-sm active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 min-h-[48px] tabular-nums"
               >
                 <span>Add Deal to Basket</span>
                 <span>&bull;</span>
-                <span className="font-mono">&euro;{dealModalItem.bundlePrice.toFixed(2)}</span>
+                <span>&euro;{dealModalItem.bundlePrice.toFixed(2)}</span>
               </button>
             </div>
+          }
+        >
+          {/* Deal Steps */}
+          <div className="space-y-4">
+            {dealModalItem.steps.map((step, idx) => {
+              const stepProducts = catalogProducts.filter(p => p.category === step.categoryName || String(p.categoryId) === String(step.categoryId));
+              const currentSelected = dealStepSelections[idx] || [];
 
+              return (
+                <div key={idx} className="space-y-2.5 bg-brand-beige/60 p-4 rounded-2xl border border-brand-dark/[0.06]">
+                  <div className="flex justify-between items-baseline">
+                    <h2 className="text-xs sm:text-sm font-bold text-brand-dark uppercase tracking-wider">
+                      {step.stepName}
+                    </h2>
+                    <span className="text-[11px] text-brand-muted font-semibold tabular-nums">
+                      {currentSelected.length}/{step.count || 1} chosen
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5 max-h-52 overflow-y-auto pr-1">
+                    {stepProducts.map((p) => {
+                      const isChosen = currentSelected.some(s => s.id === p.id);
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => {
+                            if (step.count === 1) {
+                              setDealStepSelections(prev => ({ ...prev, [idx]: [p] }));
+                            } else {
+                              if (isChosen) {
+                                setDealStepSelections(prev => ({ ...prev, [idx]: currentSelected.filter(s => s.id !== p.id) }));
+                              } else {
+                                if (currentSelected.length < (step.count || 1)) {
+                                  setDealStepSelections(prev => ({ ...prev, [idx]: [...currentSelected, p] }));
+                                }
+                              }
+                            }
+                          }}
+                          className={`p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-2 active:scale-95 cursor-pointer min-h-[46px] ${
+                            isChosen
+                              ? 'bg-brand-dark text-white border-brand-dark shadow-xs'
+                              : 'bg-white border-brand-dark/10 text-brand-dark hover:border-brand-dark/25'
+                          }`}
+                        >
+                          <span className="text-xs sm:text-sm font-semibold leading-snug break-words">{p.name}</span>
+                          <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] shrink-0 ${
+                            isChosen ? 'bg-white text-brand-dark font-bold' : 'border border-brand-dark/30 text-transparent'
+                          }`}>
+                            ✓
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
           </div>
-        </div>,
-        document.body
+
+          {/* Deal Chef Notes */}
+          <div className="space-y-1.5">
+            <label htmlFor="deal-notes" className="block text-xs font-bold text-brand-dark">
+              Instructions for Deal <span className="text-brand-muted font-normal">(optional)</span>
+            </label>
+            <input
+              id="deal-notes"
+              name="dealNotes"
+              type="text"
+              placeholder="e.g. no onions on burger, garlic naan preferred..."
+              value={dealNotes}
+              onChange={(e) => setDealNotes(e.target.value)}
+              className="w-full text-base px-3.5 py-2.5 bg-white border border-brand-dark/15 focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/15 outline-none rounded-xl min-h-[48px] placeholder:text-brand-muted/60 transition-all"
+            />
+          </div>
+        </BottomSheetDialog>
       )}
 
-      {/* Floating Apple/Samsung Mobile Dock Cart */}
+      {/* Floating Delivery-App Mobile Basket Dock (positioned cleanly above Bottom Tab Bar) */}
       {cart.length > 0 && !isCheckoutMode && (
-        <div className="lg:hidden fixed bottom-4 left-3.5 right-3.5 z-40 bg-brand-dark/95 backdrop-blur-md text-white px-4 py-3 rounded-full shadow-[0_10px_35px_rgba(0,0,0,0.3)] animate-slide-up flex items-center justify-between gap-3">
-          <div className="flex items-center space-x-3 pl-1">
-            <div className="relative">
-              <div className="w-10 h-10 bg-brand-accent text-white flex items-center justify-center rounded-full font-bold shadow-xs">
-                <CookingPot className="w-5 h-5" />
-              </div>
-              <span className="absolute -top-1.5 -right-1.5 bg-white text-brand-dark text-[10px] font-extrabold w-5 h-5 rounded-full flex items-center justify-center shadow-sm">
-                {cart.reduce((acc, curr) => acc + curr.quantity, 0)}
-              </span>
-            </div>
-            <div>
-              <span className="text-[10px] text-brand-beige/70 uppercase block tracking-wider font-semibold">Estimated Total</span>
-              <span className="text-base font-extrabold text-white tracking-tight">&euro;{total.toFixed(2)}</span>
-            </div>
-          </div>
-
+        <div
+          className="lg:hidden fixed left-4 right-4 z-40 animate-slide-up"
+          style={{ bottom: 'calc(68px + env(safe-area-inset-bottom, 0px))' }}
+        >
           <button
             type="button"
             id="mobile-sticky-checkout-btn"
@@ -2756,10 +3027,19 @@ export const OrderView: React.FC<OrderViewProps> = ({
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }
             }}
-            className="bg-brand-accent hover:bg-white hover:text-brand-dark text-white font-bold text-xs uppercase tracking-wider px-5 py-2.5 rounded-full shadow-sm active:scale-95 transition-all flex items-center space-x-1.5 shrink-0 min-h-[44px]"
+            className="w-full bg-brand-dark hover:bg-brand-accent text-white px-4 py-3 rounded-full shadow-[0_10px_30px_rgba(44,38,33,0.28)] active:scale-[0.98] transition-all flex items-center justify-between gap-3 min-h-[54px]"
           >
-            <span>Checkout</span>
-            <ArrowRight className="w-4 h-4" />
+            <div className="flex items-center gap-2.5">
+              <span className="bg-brand-accent text-white text-xs font-extrabold min-w-[26px] h-[26px] px-1.5 rounded-full flex items-center justify-center tabular-nums">
+                {cart.reduce((acc, curr) => acc + curr.quantity, 0)}
+              </span>
+              <span className="text-sm font-bold tracking-tight">View Basket &amp; Checkout</span>
+            </div>
+
+            <span className="flex items-center gap-1.5 text-sm font-extrabold tabular-nums shrink-0">
+              <span>&euro;{total.toFixed(2)}</span>
+              <ArrowRight className="w-4 h-4" />
+            </span>
           </button>
         </div>
       )}

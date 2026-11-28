@@ -6,7 +6,7 @@
 import React from 'react';
 import { Navbar } from './components/Navbar';
 import { CartItem, MenuItem, SelectedModifier } from './types';
-import { Plus, Minus, Trash2, X, ShoppingBag, Send, PhoneCall, MessageCircle, CookingPot } from 'lucide-react';
+import { Plus, Minus, Trash2, X, ShoppingBag, Send, PhoneCall, MessageCircle, CookingPot, Home, Calendar, User } from 'lucide-react';
 import { useGoogleOneTapLogin } from '@react-oauth/google';
 import { jwtDecode } from 'jwt-decode';
 import { CookieConsent } from './components/CookieConsent';
@@ -398,46 +398,51 @@ export default function App() {
               className={`absolute inset-0 bg-brand-dark transition-opacity duration-[250ms] ease-out ${isCartDrawerAnimatingIn ? 'opacity-50' : 'opacity-0'}`}
             />
 
-            {/* Right Drawer Panel with strictly rounded-none corners */}
+            {/* Right Drawer Panel (Delivery-app standard 16px radius, 16px padding, dvh height) */}
             <div
-              className={`relative w-full max-w-md h-full bg-brand-beige border-l border-brand-dark/20 flex flex-col justify-between rounded-none shadow-2xl p-6 transition-transform duration-[250ms] ease-out ${isCartDrawerAnimatingIn ? 'translate-x-0' : 'translate-x-full'}`}
+              className={`relative w-full max-w-md h-dvh bg-brand-beige border-l border-brand-dark/[0.08] flex flex-col justify-between rounded-l-2xl shadow-2xl p-4 sm:p-6 transition-transform duration-[250ms] ease-out ${isCartDrawerAnimatingIn ? 'translate-x-0' : 'translate-x-full'}`}
             >
-              <div>
+              <div className="flex-1 flex flex-col min-h-0">
                 
                 {/* Header title */}
-                <div className="flex items-center justify-between border-b border-brand-dark/15 pb-4 mb-6">
-                  <h3 className="font-serif text-lg font-bold text-brand-dark flex items-center">
-                    <CookingPot className="w-5 h-5 mr-2" />
-                    Shopping Basket
+                <div className="flex items-center justify-between border-b border-brand-dark/[0.08] pb-3.5 mb-4">
+                  <h3 className="text-lg font-bold text-brand-dark flex items-center gap-2">
+                    <span className="w-8 h-8 rounded-xl bg-brand-accent/10 text-brand-accent flex items-center justify-center">
+                      <CookingPot className="w-4 h-4" />
+                    </span>
+                    <span>Your Basket</span>
                   </h3>
                   <button
                     type="button"
                     onClick={() => setIsCartOpen(false)}
-                    className="p-1 border border-brand-dark/10 hover:bg-brand-dark hover:text-white transition-colors rounded-none"
+                    className="p-2 border border-brand-dark/[0.08] bg-white hover:bg-brand-dark hover:text-white transition-colors rounded-full min-h-[36px] min-w-[36px] flex items-center justify-center"
                     aria-label="Close basket drawer"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
 
-                {/* Basket List list */}
+                {/* Basket List */}
                 {cart.length === 0 ? (
-                  <div className="text-center py-20 text-brand-muted space-y-3">
-                    <CookingPot className="w-8 h-8 mx-auto stroke-[1.5] text-brand-muted/70" />
-                    <p className="font-serif text-base">Your basket is standardly empty.</p>
+                  <div className="text-center py-16 text-brand-muted space-y-3 my-auto">
+                    <div className="w-14 h-14 rounded-2xl bg-white border border-brand-dark/[0.06] flex items-center justify-center mx-auto shadow-xs">
+                      <CookingPot className="w-7 h-7 stroke-[1.5] text-brand-muted/70" />
+                    </div>
+                    <p className="text-base font-semibold text-brand-dark">Your basket is empty</p>
+                    <p className="text-xs text-brand-muted">Add dishes from the menu to get started.</p>
                     <button
                       type="button"
                       onClick={() => {
                         setIsCartOpen(false);
                         setCurrentTab('takeaway');
                       }}
-                      className="inline-block text-sm font-mono font-bold text-brand-accent hover:underline uppercase"
+                      className="inline-flex items-center justify-center bg-brand-accent hover:bg-brand-dark text-white text-xs font-bold uppercase tracking-wider px-5 py-2.5 rounded-full transition-colors min-h-[44px]"
                     >
-                      BROWSE OUR DISHES NOW
+                      Browse Menu
                     </button>
                   </div>
                 ) : (
-                  <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
+                  <div className="space-y-3 overflow-y-auto pr-1 flex-1">
                     {cart.map((cartItem) => {
                       const basePrice = cartItem.selectedSize ? cartItem.selectedSize.price : cartItem.menuItem.price;
                       const modExtra = cartItem.selectedModifiers
@@ -445,14 +450,14 @@ export default function App() {
                         : 0;
                       const itemTotal = (basePrice + modExtra) * cartItem.quantity;
                       return (
-                        <div key={cartItem.id} className="border-b border-brand-dark/5 pb-4 last:border-b-0 space-y-2">
-                          <div className="flex justify-between items-start gap-4">
-                            <div>
-                              <h4 className="font-serif text-sm font-bold text-brand-dark">
+                        <div key={cartItem.id} className="bg-white rounded-2xl p-3.5 border border-brand-dark/[0.08] shadow-[0_2px_8px_rgba(44,38,33,0.03)] space-y-2.5">
+                          <div className="flex justify-between items-start gap-3">
+                            <div className="min-w-0">
+                              <h4 className="text-sm font-bold text-brand-dark leading-snug">
                                 {cartItem.menuItem.name}
                               </h4>
                               {cartItem.selectedSize && (
-                                <span className="font-mono text-xs bg-brand-dark/5 px-1 py-0.5 border border-brand-dark/5 text-brand-dark mt-0.5 inline-block">
+                                <span className="text-[11px] font-medium bg-brand-dark/[0.05] px-2 py-0.5 rounded-md text-brand-dark mt-1 inline-block">
                                   Size: {cartItem.selectedSize.name}
                                 </span>
                               )}
@@ -462,7 +467,7 @@ export default function App() {
                                     const qty = m.quantity || 1;
                                     const totalModPrice = (m.price || 0) * qty;
                                     return (
-                                      <span key={mIdx} className="block text-[11px] font-mono text-brand-dark/80 leading-snug">
+                                      <span key={mIdx} className="block text-[11px] text-brand-muted leading-snug">
                                         + {qty > 1 ? `${qty}x ` : ''}{m.optionName} {m.price > 0 ? `(+€${totalModPrice.toFixed(2)})` : '(Free)'}
                                       </span>
                                     );
@@ -470,43 +475,45 @@ export default function App() {
                                 </div>
                               )}
                               {cartItem.notes && (
-                                <span className="block text-sm text-brand-accent italic font-sans break-words mt-0.5">
+                                <span className="block text-xs text-brand-accent italic break-words mt-1">
                                   &ldquo;{cartItem.notes}&rdquo;
                                 </span>
                               )}
                             </div>
-                            <span className="font-mono text-sm font-bold text-brand-dark">
+                            <span className="text-sm font-bold text-brand-dark tabular-nums shrink-0">
                               &euro;{itemTotal.toFixed(2)}
                             </span>
                           </div>
 
                           {/* Control actions inside drawer */}
-                          <div className="flex items-center justify-between">
+                          <div className="flex items-center justify-between pt-1.5 border-t border-brand-dark/[0.06]">
                             <button
                               type="button"
                               onClick={() => removeFromCart(cartItem.id)}
-                              className="text-sm uppercase font-mono text-red-600 hover:text-red-900 flex items-center space-x-1"
+                              className="text-xs font-semibold text-red-600 hover:text-red-800 flex items-center gap-1 py-1 px-2 rounded-lg hover:bg-red-50 transition-colors"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
-                              <span>REMOVE</span>
+                              <span>Remove</span>
                             </button>
 
-                            <div className="flex items-center space-x-2 border border-brand-dark/15 p-0.5">
+                            <div className="flex items-center gap-1 bg-brand-dark/[0.05] p-1 rounded-full">
                               <button
                                 type="button"
                                 onClick={() => updateQuantity(cartItem.id, -1)}
-                                className="p-1 hover:bg-brand-dark/5"
+                                className="w-7 h-7 rounded-full bg-white flex items-center justify-center text-brand-dark hover:bg-brand-dark hover:text-white transition-colors disabled:opacity-40"
                                 disabled={cartItem.quantity <= 1}
+                                aria-label="Decrease quantity"
                               >
                                 <Minus className="w-3 h-3" />
                               </button>
-                              <span className="font-mono text-sm font-bold text-brand-dark px-1">
+                              <span className="text-xs font-bold text-brand-dark px-2 tabular-nums min-w-[24px] text-center">
                                 {cartItem.quantity}
                               </span>
                               <button
                                 type="button"
                                 onClick={() => updateQuantity(cartItem.id, 1)}
-                                className="p-1 hover:bg-brand-dark/5"
+                                className="w-7 h-7 rounded-full bg-white flex items-center justify-center text-brand-dark hover:bg-brand-dark hover:text-white transition-colors"
+                                aria-label="Increase quantity"
                               >
                                 <Plus className="w-3 h-3" />
                               </button>
@@ -522,44 +529,43 @@ export default function App() {
 
               {/* Subtotal & Action checkout path */}
               {cart.length > 0 && (
-                <div className="border-t border-brand-dark/15 pt-6 space-y-4">
-                  <div className="font-mono text-sm text-brand-muted space-y-2">
+                <div className="border-t border-brand-dark/[0.08] pt-4 mt-4 space-y-3 pb-safe">
+                  <div className="bg-white rounded-2xl p-3.5 border border-brand-dark/[0.06] text-xs text-brand-muted space-y-1.5">
                     <div className="flex justify-between">
                       <span>Menu Subtotal</span>
-                      <span className="text-brand-dark font-medium">&euro;{subtotal.toFixed(2)}</span>
+                      <span className="text-brand-dark font-semibold tabular-nums">&euro;{subtotal.toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span>Packaging Fee</span>
-                      <span className="text-brand-dark font-medium">&euro;{takeawayCharges.toFixed(2)}</span>
+                      <span className="text-brand-dark font-semibold tabular-nums">&euro;{takeawayCharges.toFixed(2)}</span>
                     </div>
-                    <div className="border-t border-dashed border-brand-dark/10 pt-2 font-bold text-base flex justify-between text-brand-dark">
-                      <span>ESTIMATED TOTAL</span>
-                      <span>&euro;{(subtotal + takeawayCharges).toFixed(2)}</span>
+                    <div className="border-t border-brand-dark/[0.08] pt-2 font-bold text-sm flex justify-between text-brand-dark">
+                      <span>Estimated Total</span>
+                      <span className="tabular-nums">&euro;{(subtotal + takeawayCharges).toFixed(2)}</span>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-3 gap-2.5">
                     <button
                       type="button"
                       onClick={clearCart}
-                      className="border border-red-200 text-red-600 hover:bg-red-50 py-3 text-sm font-mono font-bold uppercase tracking-wider text-center transition-all"
+                      className="col-span-1 border border-red-200 bg-white text-red-600 hover:bg-red-50 py-3 text-xs font-bold uppercase tracking-wider text-center transition-all rounded-full min-h-[46px]"
                     >
-                      Clear All
+                      Clear
                     </button>
                     <button
                       type="button"
                       onClick={() => {
                         setIsCartOpen(false);
                         setCurrentTab('takeaway');
-                        // Trigger checkout focus if possible
                         setTimeout(() => {
-                          const checkoutBtn = document.getElementById('start-checkout-btn');
+                          const checkoutBtn = document.getElementById('start-checkout-btn') || document.getElementById('mobile-sticky-checkout-btn');
                           if (checkoutBtn) checkoutBtn.click();
                         }, 100);
                       }}
-                      className="bg-brand-dark text-white hover:bg-brand-accent py-3 text-sm font-mono font-bold uppercase tracking-wider text-center transition-all"
+                      className="col-span-2 bg-brand-accent text-white hover:bg-brand-dark py-3 text-xs font-bold uppercase tracking-wider text-center transition-all rounded-full shadow-sm min-h-[46px] tabular-nums"
                     >
-                      Checkout
+                      Checkout &bull; &euro;{(subtotal + takeawayCharges).toFixed(2)}
                     </button>
                   </div>
                 </div>
@@ -569,8 +575,8 @@ export default function App() {
           </div>
       )}
 
-      {/* Comprehensive Minimalist Editorial Footer with sharp shapes */}
-      <footer className="bg-white border-t border-brand-dark/15 mt-20 p-8 sm:p-12 lg:p-16">
+      {/* Comprehensive Footer with mobile bottom-bar clearance */}
+      <footer className="bg-white border-t border-brand-dark/[0.08] mt-16 px-4 py-10 pb-24 sm:p-12 lg:p-16">
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
           
           {/* Logo & Headline */}
@@ -645,14 +651,66 @@ export default function App() {
           href={businessInfo.whatsapp.replace(/\s+/g, '').startsWith('0') ? `https://wa.me/353${businessInfo.whatsapp.replace(/\s+/g, '').substring(1)}` : `https://wa.me/${businessInfo.whatsapp.replace(/\s+/g, '')}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="fixed bottom-6 right-6 z-40 bg-[#25D366] hover:bg-[#20ba5a] text-white p-3.5 rounded-full shadow-lg hover:scale-110 active:scale-95 transition-all duration-200 flex items-center justify-center group"
+          className="fixed bottom-20 lg:bottom-6 right-4 lg:right-6 z-40 bg-[#25D366] hover:bg-[#20ba5a] text-white p-3.5 rounded-full shadow-lg hover:scale-110 active:scale-95 transition-all duration-200 flex items-center justify-center group"
           aria-label="Order on WhatsApp"
         >
           <MessageCircle className="w-6 h-6 text-white" />
-          <span className="absolute right-15 bg-brand-dark text-white text-[10px] font-mono font-bold tracking-wider py-1.5 px-3 rounded-none shadow-md opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap uppercase">
+          <span className="absolute right-16 bg-brand-dark text-white text-[11px] font-semibold tracking-wide py-1.5 px-3 rounded-full shadow-md opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap">
             Order on WhatsApp
           </span>
         </a>
+      )}
+
+      {/* Native-Feel Mobile Bottom App Navigation Bar (hidden on desktop & admin) */}
+      {currentTab !== 'admin' && (
+        <nav
+          aria-label="Mobile primary navigation"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-brand-dark/[0.08] pb-safe shadow-[0_-4px_20px_rgba(44,38,33,0.06)]"
+        >
+          <div className="grid grid-cols-4 max-w-lg mx-auto px-2 py-1">
+            {[
+              { id: 'home', label: 'Home', icon: Home },
+              { id: 'takeaway', label: 'Order', icon: CookingPot },
+              { id: 'booking', label: 'Book', icon: Calendar },
+              { id: 'profile', label: 'Account', icon: User },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const isActive =
+                currentTab === tab.id ||
+                (tab.id === 'profile' && currentTab === 'history') ||
+                (tab.id === 'takeaway' && currentTab === 'menu');
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    if (tab.id === 'profile' && !localStorage.getItem('clay_oven_google_user')) {
+                      setIsAuthModalOpen(true);
+                      return;
+                    }
+                    setCurrentTab(tab.id);
+                    window.scrollTo({ top: 0, behavior: 'instant' });
+                  }}
+                  className={`flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl min-h-[50px] transition-colors relative ${
+                    isActive ? 'text-brand-accent' : 'text-brand-muted hover:text-brand-dark'
+                  }`}
+                >
+                  <div className="relative">
+                    <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.25]' : 'stroke-[1.75]'}`} />
+                    {tab.id === 'takeaway' && totalCartCount > 0 && (
+                      <span className="absolute -top-1.5 -right-2.5 bg-brand-accent text-white text-[10px] font-bold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center tabular-nums">
+                        {totalCartCount}
+                      </span>
+                    )}
+                  </div>
+                  <span className={`text-[11px] leading-tight ${isActive ? 'font-bold' : 'font-medium'}`}>
+                    {tab.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
       )}
 
       <React.Suspense fallback={null}>

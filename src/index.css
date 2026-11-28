@@ -2,18 +2,34 @@
 
 @theme {
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-serif: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  
-  --color-brand-beige: #FDFBF7; /* Warmer soft beige */
-  --color-brand-dark: #2C2621; /* Warm deep charcoal */
-  --color-brand-muted: #6B6360; /* Darker warm grey for WCAG AA color contrast */
-  --color-brand-accent: #C85A32; /* Rich Terracotta for clay oven theme */
-  --color-brand-border: #E6E2DC; /* Warmer softer border */
+  --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Core brand palette */
+  --color-brand-beige: #FDFBF7;
+  --color-brand-dark: #2C2621;
+  --color-brand-muted: #6B6360;
+  --color-brand-accent: #C85A32;
+  --color-brand-border: #E6E2DC;
+
+  /* Standard food-delivery app radius tokens (8px grid) */
+  --radius-tag: 0.375rem;    /* 6px: micro badges & dietary chips */
+  --radius-control: 0.75rem; /* 12px: inputs, thumbnails, option tiles */
+  --radius-card: 1rem;       /* 16px: dish cards, banners, summary cards */
+  --radius-sheet: 1.5rem;    /* 24px: mobile bottom sheets */
+  --radius-pill: 9999px;     /* pill: primary CTAs, category chips, steppers */
+}
+
+:root {
+  --surface-hairline: rgba(44, 38, 33, 0.08);
+  --shadow-card: 0 2px 10px rgba(44, 38, 33, 0.04);
+  --shadow-card-hover: 0 6px 20px rgba(44, 38, 33, 0.08);
+  --shadow-dock: 0 10px 30px rgba(44, 38, 33, 0.24);
 }
 
 body {
   font-family: var(--font-sans);
+  line-height: 1.5;
   background-color: var(--color-brand-beige);
   color: var(--color-brand-dark);
   -webkit-font-smoothing: antialiased;
@@ -27,7 +43,24 @@ body {
   outline-offset: 2px;
 }
 
-/* Scrollbar styles with sharp, non-rounded elements */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Hide scrollbars cleanly on horizontal pill rails */
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* Subtle custom scrollbars for desktop */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -36,14 +69,13 @@ body {
   background: var(--color-brand-beige);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--color-brand-dark);
+  background: rgba(44, 38, 33, 0.35);
+  border-radius: 9999px;
 }
-
-
 
 @keyframes slide-up {
   from {
-    transform: translateY(20px);
+    transform: translateY(16px);
     opacity: 0;
   }
   to {
@@ -53,7 +85,7 @@ body {
 }
 
 .animate-slide-up {
-  animation: slide-up 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: slide-up 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @keyframes fade-in {
@@ -66,7 +98,7 @@ body {
 }
 
 .animate-fade-in {
-  animation: fade-in 0.3s ease-out forwards;
+  animation: fade-in 0.24s ease-out forwards;
 }
 
 @keyframes shimmer {
@@ -91,63 +123,34 @@ body {
   animation: shimmer 3s infinite linear;
 }
 
-/* Mobile viewport optimization rules (balanced authentic application font scaling) */
-@media (max-width: 768px) {
-  html, body {
-    font-size: 15px; /* Clean mobile base font size */
-  }
+/* Native <dialog> modal scroll containment (modern-web-guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
 
-  /* Make the absolute festive tag relative on mobile to prevent overlapping headers */
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(44, 38, 33, 0.56);
+  backdrop-filter: blur(4px);
+}
+
+/* Scope flex layout to [open] so closed dialogs stay hidden */
+.sheet-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  animation: slide-up 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Keep festive hero ribbon inline on small screens so it never overlaps headings */
+@media (max-width: 768px) {
   .animate-shimmer.absolute.top-0.right-0 {
     position: relative !important;
     top: auto !important;
     right: auto !important;
     display: inline-flex !important;
-    margin-bottom: 1.25rem !important;
+    margin-bottom: 1rem !important;
     width: auto !important;
     justify-content: center !important;
-  }
-
-  /* Reduce margin and padding offsets to bring elements closer together */
-  .px-4, .px-6, .px-8 {
-    padding-left: 0.85rem !important; /* 13.6px instead of 16px-32px */
-    padding-right: 0.85rem !important;
-  }
-
-  .p-5, .p-6, .p-8, .p-10, .p-12 {
-    padding: 1.15rem !important; /* Bring card borders inward */
-  }
-
-  .py-16, .py-20, .py-28, .py-12 {
-    padding-top: 2.25rem !important;
-    padding-bottom: 2.25rem !important;
-  }
-
-  .gap-6, .gap-8, .gap-10, .gap-12 {
-    gap: 1.15rem !important; /* Tighten stacked columns */
-  }
-
-  .mt-6, .mt-8, .mt-12, .mt-16, .mt-20 {
-    margin-top: 1.6rem !important;
-  }
-
-  /* Tighter vertical spacing for block groups */
-  .space-y-4 > :not([hidden]) ~ :not([hidden]) {
-    margin-top: 0.85rem !important;
-  }
-  .space-y-6 > :not([hidden]) ~ :not([hidden]) {
-    margin-top: 1.15rem !important;
-  }
-  .space-y-8 > :not([hidden]) ~ :not([hidden]) {
-    margin-top: 1.4rem !important;
-  }
-  .space-y-12 > :not([hidden]) ~ :not([hidden]) {
-    margin-top: 1.85rem !important;
-  }
-
-  /* Optimizing the hero py-16 banner size */
-  section.py-16 {
-    padding-top: 3.5rem !important;
-    padding-bottom: 3.5rem !important;
   }
 }

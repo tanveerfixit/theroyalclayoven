@@ -379,8 +379,8 @@ Gajar Ka Halwa | Traditional sweet carrot dessert.`);
   return (
     <div className="pb-20 animate-fade-in" id="home-view">
       
-      {/* Editorial Hero Section */}
-      <section className="relative bg-brand-dark text-brand-beige border-b border-brand-dark px-4 py-16 sm:px-6 lg:px-8 lg:py-24 rounded-none overflow-hidden">
+      {/* Order-First Mobile Hero Section */}
+      <section className="relative bg-brand-dark text-brand-beige px-4 py-10 sm:px-6 sm:py-16 lg:px-8 lg:py-24 overflow-hidden">
         <div className="absolute inset-0 opacity-25 pointer-events-none mix-blend-overlay">
           <img 
             src={optimizeUnsplashUrl(imageHeroBg, 1200)} 
@@ -390,55 +390,72 @@ Gajar Ka Halwa | Traditional sweet carrot dessert.`);
             fetchPriority="high"
           />
         </div>
-        <div className="absolute inset-0 bg-gradient-to-t from-brand-dark/95 via-brand-dark/70 to-brand-dark/50" />
+        <div className="absolute inset-0 bg-gradient-to-t from-brand-dark/95 via-brand-dark/75 to-brand-dark/55" />
         
         {/* Hero Narrative */}
-        <div className="relative z-10 max-w-4xl mx-auto text-center space-y-5 sm:space-y-6">
-          <div className="inline-flex items-center space-x-2 bg-brand-dark/80 backdrop-blur-sm border border-brand-accent/30 px-3.5 py-1.5 shadow-md">
+        <div className="relative z-10 max-w-4xl mx-auto text-center space-y-4 sm:space-y-6">
+          <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/15 px-3.5 py-1.5 rounded-full">
             <span className="w-2 h-2 rounded-full bg-brand-accent animate-ping" />
-            <span className="font-mono text-[10px] sm:text-xs tracking-widest text-brand-beige uppercase font-bold">
-              Shannon, Co. Clare &bull; Charcoal Tandoor &amp; Takeaway
+            <span className="text-[11px] sm:text-xs tracking-wider text-brand-beige uppercase font-semibold">
+              Shannon, Co. Clare &bull; Charcoal Tandoor
             </span>
           </div>
 
-          <h1 className="font-serif text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-bold text-white tracking-tight leading-none uppercase drop-shadow-md">
+          <h1 className="font-serif text-3xl sm:text-5xl md:text-6xl font-bold text-white tracking-tight leading-[1.1] text-balance drop-shadow-sm">
             Flame, Smoke &amp; Tradition
           </h1>
 
-          <p className="font-sans text-sm sm:text-base md:text-lg text-brand-beige/90 max-w-2xl mx-auto font-light leading-relaxed">
-            Experience Ireland&#39;s premier authentic charcoal clay oven cuisine. Freshly marinated meats, handmade artisan naan breads, and signature recipes cooked over live coal.
+          <p className="font-sans text-sm sm:text-base md:text-lg text-brand-beige/90 max-w-2xl mx-auto font-normal leading-relaxed">
+            Authentic 100% Halal charcoal clay-oven cuisine. Freshly marinated kebabs, slow-cooked curries, and blistered naan breads fired to order.
           </p>
 
-          <div className="flex items-center justify-center pt-3">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-3 pt-2">
             <button
               type="button"
               id="hero-order-btn"
               onClick={() => setCurrentTab('takeaway')}
-              className="w-max max-w-full bg-brand-accent text-white px-9 py-4 text-sm font-bold tracking-wider uppercase hover:bg-brand-dark transition-all duration-200 rounded-full shadow-lg hover:shadow-xl active:scale-[0.98] flex items-center justify-center group cursor-pointer"
+              className="w-full sm:w-auto bg-brand-accent text-white px-8 py-3.5 text-sm font-bold tracking-wider uppercase hover:bg-amber-600 transition-all duration-200 rounded-full shadow-lg active:scale-[0.98] flex items-center justify-center group cursor-pointer min-h-[48px]"
             >
-              <span>Order Now</span>
+              <span>Order Takeaway / Delivery</span>
               <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
             </button>
+            <button
+              type="button"
+              onClick={() => setCurrentTab('booking')}
+              className="w-full sm:w-auto bg-white/10 hover:bg-white/20 text-white border border-white/20 px-7 py-3.5 text-sm font-bold tracking-wider uppercase transition-all duration-200 rounded-full active:scale-[0.98] flex items-center justify-center cursor-pointer min-h-[48px] backdrop-blur-xs"
+            >
+              <Calendar className="w-4 h-4 mr-2" />
+              <span>Book a Table</span>
+            </button>
+          </div>
+
+          {/* Compact Trust & Offer Strip */}
+          <div className="pt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[11px] sm:text-xs text-brand-beige/80 font-medium">
+            <span>✓ 100% Halal</span>
+            <span>&bull;</span>
+            <span>~35m Collection</span>
+            <span>&bull;</span>
+            <span className="text-amber-300 font-semibold">10% OFF €15+ (10CLAYOVEN)</span>
           </div>
         </div>
       </section>
 
       {/* Dynamic Festive / Special Offer Section (Dine-In Exclusive) */}
       {festiveEnabled && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 sm:mt-14 animate-fade-in" id="festive-event-section">
-          <div className="relative border-2 border-amber-500/40 bg-gradient-to-br from-stone-950 via-emerald-950 to-stone-950 shadow-2xl overflow-hidden rounded-none">
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-12 animate-fade-in" id="festive-event-section">
+          <div className="relative border border-amber-500/35 bg-gradient-to-br from-stone-950 via-emerald-950 to-stone-950 shadow-xl overflow-hidden rounded-2xl">
             
             {/* Top Festive Badge */}
-            <div className="absolute top-0 right-0 z-20 bg-gradient-to-r from-amber-600 to-amber-500 text-white font-mono text-[10px] sm:text-xs uppercase tracking-widest px-4 py-1.5 font-bold flex items-center gap-1.5 shadow-md">
+            <div className="absolute top-0 right-0 z-20 bg-gradient-to-r from-amber-600 to-amber-500 text-white text-[10px] sm:text-xs uppercase tracking-wider px-4 py-1.5 font-bold flex items-center gap-1.5 shadow-md rounded-bl-xl">
               <Sparkles className="w-3.5 h-3.5 animate-pulse text-amber-200" />
-              <span>DINE-IN EXCLUSIVE EVENT</span>
+              <span>Dine-In Exclusive Event</span>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 p-6 sm:p-8 lg:p-10 items-stretch">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 p-4 sm:p-8 lg:p-10 items-stretch">
               
               {/* Left Column: Dish Image Showcase */}
               <div className="lg:col-span-5 flex flex-col justify-between space-y-4">
-                <div className="relative group overflow-hidden border border-amber-500/30 bg-black shadow-xl aspect-4/3 sm:aspect-auto sm:h-full min-h-[300px]">
+                <div className="relative group overflow-hidden rounded-xl border border-amber-500/30 bg-black shadow-lg aspect-4/3 sm:aspect-auto sm:h-full min-h-[240px]">
                   <img
                     src={imageFestiveBanner || '/christmas-platter.webp'}
                     alt={festiveHeader || 'Christmas Platter for Two'}
@@ -706,10 +723,10 @@ Gajar Ka Halwa | Traditional sweet carrot dessert.`);
 
       {/* Triple Advantage Row */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 sm:mt-8">
-        <div className="grid grid-cols-1 md:grid-cols-3 border border-brand-dark/10 divide-y md:divide-y-0 md:divide-x divide-brand-dark/10 bg-white">
-          <div className="p-8 space-y-3">
-            <div className="p-3 bg-brand-beige inline-block border border-brand-dark/5">
-              <ChefHat className="w-5 h-5 text-brand-accent stroke-[1.5]" />
+        <div className="grid grid-cols-1 md:grid-cols-3 rounded-2xl border border-brand-dark/[0.08] divide-y md:divide-y-0 md:divide-x divide-brand-dark/[0.08] bg-white shadow-[0_2px_10px_rgba(44,38,33,0.04)] overflow-hidden">
+          <div className="p-5 sm:p-7 space-y-2.5">
+            <div className="p-2.5 bg-brand-beige inline-flex rounded-xl border border-brand-dark/[0.06]">
+              <ChefHat className="w-5 h-5 text-brand-accent stroke-[1.75]" />
             </div>
             <h3 className="font-serif text-lg font-bold tracking-tight">The 400°C Clay Oven</h3>
             <p className="text-sm text-brand-muted leading-relaxed font-normal">
@@ -717,9 +734,9 @@ Gajar Ka Halwa | Traditional sweet carrot dessert.`);
             </p>
           </div>
           
-          <div className="p-8 space-y-3">
-            <div className="p-3 bg-brand-beige inline-block border border-brand-dark/5">
-              <Heart className="w-5 h-5 text-brand-accent stroke-[1.5]" />
+          <div className="p-5 sm:p-7 space-y-2.5">
+            <div className="p-2.5 bg-brand-beige inline-flex rounded-xl border border-brand-dark/[0.06]">
+              <Heart className="w-5 h-5 text-brand-accent stroke-[1.75]" />
             </div>
             <h3 className="font-serif text-lg font-bold tracking-tight">Caring Recipe Craft</h3>
             <p className="text-sm text-brand-muted leading-relaxed font-normal">
@@ -727,9 +744,9 @@ Gajar Ka Halwa | Traditional sweet carrot dessert.`);
             </p>
           </div>
 
-          <div className="p-8 space-y-3">
-            <div className="p-3 bg-brand-beige inline-block border border-brand-dark/5">
-              <ShieldCheck className="w-5 h-5 text-brand-accent stroke-[1.5]" />
+          <div className="p-5 sm:p-7 space-y-2.5">
+            <div className="p-2.5 bg-brand-beige inline-flex rounded-xl border border-brand-dark/[0.06]">
+              <ShieldCheck className="w-5 h-5 text-brand-accent stroke-[1.75]" />
             </div>
             <h3 className="font-serif text-lg font-bold tracking-tight">Allergens Declared</h3>
             <p className="text-sm text-brand-muted leading-relaxed font-normal">
@@ -770,9 +787,9 @@ Gajar Ka Halwa | Traditional sweet carrot dessert.`);
           </div>
         </div>
 
-        <div className="lg:col-span-7 grid grid-cols-2 gap-4">
+        <div className="lg:col-span-7 grid grid-cols-2 gap-3 sm:gap-4">
           <div className="space-y-3 sm:space-y-4">
-            <div className="h-48 sm:h-64 border border-brand-dark/10 bg-white">
+            <div className="h-44 sm:h-64 rounded-2xl overflow-hidden border border-brand-dark/[0.08] bg-white shadow-[0_2px_10px_rgba(44,38,33,0.04)]">
               <img 
                 src={optimizeUnsplashUrl(imageHeritageLeft, 500)} 
                 alt="Karahi cooking" 
@@ -781,18 +798,18 @@ Gajar Ka Halwa | Traditional sweet carrot dessert.`);
                 loading="lazy"
               />
             </div>
-            <div className="p-3 sm:p-6 border border-brand-dark/10 bg-white shadow-none space-y-1 sm:space-y-2">
-              <span className="font-serif text-lg sm:text-2xl font-bold block text-brand-dark">100%</span>
-              <span className="font-mono text-[10px] sm:text-sm text-brand-muted tracking-wider uppercase block">Hand-Prepared Spices</span>
+            <div className="p-4 sm:p-6 rounded-2xl border border-brand-dark/[0.08] bg-white shadow-[0_2px_10px_rgba(44,38,33,0.04)] space-y-1">
+              <span className="font-serif text-xl sm:text-2xl font-bold block text-brand-dark">100%</span>
+              <span className="text-xs sm:text-sm text-brand-muted font-medium block">Hand-Prepared Spices</span>
             </div>
           </div>
 
           <div className="space-y-3 sm:space-y-4 pt-4 sm:pt-8">
-            <div className="p-3 sm:p-6 border border-brand-dark/10 bg-white shadow-none space-y-1 sm:space-y-2">
-              <span className="font-serif text-lg sm:text-2xl font-bold block text-brand-dark">50+</span>
-              <span className="font-mono text-[10px] sm:text-sm text-brand-muted tracking-wider uppercase block">Guest Capacity Hall</span>
+            <div className="p-4 sm:p-6 rounded-2xl border border-brand-dark/[0.08] bg-white shadow-[0_2px_10px_rgba(44,38,33,0.04)] space-y-1">
+              <span className="font-serif text-xl sm:text-2xl font-bold block text-brand-dark">50+</span>
+              <span className="text-xs sm:text-sm text-brand-muted font-medium block">Guest Capacity Hall</span>
             </div>
-            <div className="h-48 sm:h-64 border border-brand-dark/10 bg-white">
+            <div className="h-44 sm:h-64 rounded-2xl overflow-hidden border border-brand-dark/[0.08] bg-white shadow-[0_2px_10px_rgba(44,38,33,0.04)]">
               <img 
                 src={optimizeUnsplashUrl(imageHeritageRight, 500)} 
                 alt="Skewers roasting" 
@@ -805,66 +822,68 @@ Gajar Ka Halwa | Traditional sweet carrot dessert.`);
         </div>
       </section>
 
-      {/* Featured Specialties (Minimalist Bento Row) */}
-      <section className="bg-white border-y border-brand-dark/10 py-16 mt-16 sm:mt-20">
+      {/* Featured Specialties (Swipeable Carousel on Mobile, 4-Col Grid on Desktop) */}
+      <section className="bg-white border-y border-brand-dark/[0.08] py-12 sm:py-16 mt-12 sm:mt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row items-baseline justify-between mb-12">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-6 sm:mb-10 gap-3">
             <div>
-              <span className="font-mono text-sm tracking-widest text-brand-accent uppercase font-bold block mb-2">
-                CLAY OVEN HIGHLIGHTS
+              <span className="text-xs tracking-widest text-brand-accent uppercase font-bold block mb-1">
+                Popular Favorites
               </span>
-              <h2 className="font-serif text-3xl font-bold tracking-tight">
+              <h2 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
                 Our Signature Selection
               </h2>
             </div>
             <button
               type="button"
               id="view-all-menu-btn"
-              onClick={() => setCurrentTab('menu')}
-              className="text-sm font-mono text-brand-dark hover:text-brand-accent tracking-widest font-bold uppercase border-b border-brand-dark transition-all duration-200 pb-1 mt-4 sm:mt-0"
+              onClick={() => setCurrentTab('takeaway')}
+              className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-dark hover:text-brand-accent bg-brand-beige border border-brand-dark/[0.08] px-4 py-2 rounded-full transition-colors self-start sm:self-auto"
             >
-              VIEW THE ENTIRE MENU
+              <span>Browse Full Menu</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 -mx-4 px-4 pb-2 scrollbar-none md:mx-0 md:px-0 md:pb-0 md:grid md:grid-cols-2 lg:grid-cols-4 md:gap-5">
             {featuredItems.map((item) => (
               <div 
                 key={item.id} 
-                className="border border-brand-dark/10 bg-brand-beige p-6 space-y-4 flex flex-col justify-between hover:border-brand-dark hover:-translate-y-1 transition-all duration-300 rounded-none relative"
+                className="min-w-[270px] sm:min-w-[290px] md:min-w-0 snap-start border border-brand-dark/[0.08] bg-brand-beige/70 p-4 sm:p-5 space-y-3.5 flex flex-col justify-between hover:shadow-[0_6px_20px_rgba(44,38,33,0.08)] transition-all duration-200 rounded-2xl relative"
               >
-                {item.isVeg && (
-                  <span className="absolute top-4 right-4 bg-emerald-50 text-emerald-800 font-mono text-xs tracking-wider font-bold border border-emerald-300/30 px-2 py-0.5 rounded-none uppercase">
-                    Vegan/Veg Option
-                  </span>
-                )}
-                
                 <div className="space-y-2">
-                  <span className="font-mono text-sm tracking-widest text-brand-accent uppercase block font-semibold">
-                    {item.category}
-                  </span>
-                  <h3 className="font-serif text-lg font-bold text-brand-dark">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] tracking-wider text-brand-accent uppercase font-bold">
+                      {item.category}
+                    </span>
+                    {item.isVeg && (
+                      <span className="bg-emerald-50 text-emerald-700 text-[10px] font-bold border border-emerald-200 px-1.5 py-0.5 rounded-md">
+                        Veg
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="font-serif text-base sm:text-lg font-bold text-brand-dark leading-snug">
                     {item.name}
                   </h3>
-                  <p className="text-sm text-brand-muted font-normal leading-relaxed line-clamp-3">
+                  <p className="text-xs sm:text-sm text-brand-muted font-normal leading-relaxed line-clamp-2">
                     {item.description}
                   </p>
                 </div>
 
-                <div className="pt-4 flex items-center justify-between border-t border-brand-dark/5">
-                  <span className="font-mono text-base font-semibold text-brand-dark">
+                <div className="pt-3 flex items-center justify-between border-t border-brand-dark/[0.07]">
+                  <span className="text-base font-extrabold text-brand-dark tabular-nums">
                     &euro;{item.price.toFixed(2)}
                   </span>
                   <button
                     type="button"
                     onClick={() => {
-                      // Navigate to takeaway
+                      localStorage.setItem('clay_oven_pending_order_dish_id', item.id);
                       setCurrentTab('takeaway');
                     }}
-                    className="text-sm font-mono font-bold uppercase tracking-widest text-brand-accent hover:text-brand-dark flex items-center space-x-1"
+                    className="inline-flex items-center gap-1 bg-brand-dark hover:bg-brand-accent text-white text-xs font-bold px-4 py-2 rounded-full transition-colors min-h-[36px]"
                   >
-                    <span>Order Now</span>
-                    <ArrowRight className="w-3 h-3" />
+                    <span>Order</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
@@ -874,8 +893,8 @@ Gajar Ka Halwa | Traditional sweet carrot dessert.`);
       </section>
 
       {/* Info, Hours, Map Column */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 sm:mt-20">
-        <div className="grid grid-cols-1 lg:grid-cols-3 border border-brand-dark/10 bg-white divide-y lg:divide-y-0 lg:divide-x divide-brand-dark/10">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 sm:mt-16">
+        <div className="grid grid-cols-1 lg:grid-cols-3 rounded-2xl border border-brand-dark/[0.08] bg-white divide-y lg:divide-y-0 lg:divide-x divide-brand-dark/[0.08] shadow-[0_2px_10px_rgba(44,38,33,0.04)] overflow-hidden">
           
           {/* Box 1: Address and Contact */}
           <div className="p-8 sm:p-12 space-y-6 flex flex-col justify-between">
