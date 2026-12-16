@@ -6,11 +6,11 @@
     "description": "Chicken cooked in a creamy tomato butter sauce. Served with fragrant basmati rice.",
     "allergens": [7, 11],
     "category": "Pakistani Cuisine",
-    "imageUrl": "/dishes/butter-chicken.jpeg",
+    "imageUrl": "/dishes/butter-chicken.webp",
     "imageUrls": [
-      "/dishes/butter-chicken.jpeg",
-      "/dishes/butter-chicken-2.jpeg",
-      "/dishes/butter-chicken-3.jpeg"
+      "/dishes/butter-chicken.webp",
+      "/dishes/butter-chicken-2.webp",
+      "/dishes/butter-chicken-3.webp"
     ]
   },
   {
@@ -101,7 +101,7 @@
     "description": "Juicy sirloin steak with pan-fried mushrooms, caramelized onions, and finished with warm peppercorn sauce. Served with chips.",
     "allergens": [7, 11],
     "category": "Clay Oven Specials",
-    "imageUrl": "/dishes/sirloin-steak.jpeg"
+    "imageUrl": "/dishes/sirloin-steak.webp"
   },
   {
     "id": "co-lamb-chops",
@@ -175,11 +175,11 @@
     "description": "Tender sirloin steak strips topped with cheese, shredded lettuce, and burger sauce. Includes chips and a soft drink.",
     "allergens": [1, 3, 7, 11],
     "category": "Burgers",
-    "imageUrl": "/dishes/steak-burger.jpeg",
+    "imageUrl": "/dishes/steak-burger.webp",
     "imageUrls": [
-      "/dishes/steak-burger.jpeg",
-      "/dishes/steak-burger-2.jpeg",
-      "/dishes/steak-burger-3.jpeg"
+      "/dishes/steak-burger.webp",
+      "/dishes/steak-burger-2.webp",
+      "/dishes/steak-burger-3.webp"
     ]
   },
   {
@@ -290,7 +290,7 @@
     "description": "Juicy chicken tender strips served with creamy, hot peri-peri dipping sauce.",
     "allergens": [1, 3, 7, 11],
     "category": "Light Bites",
-    "imageUrl": "/dishes/peri-peri-strips.jpeg"
+    "imageUrl": "/dishes/peri-peri-strips.webp"
   },
   {
     "id": "lb-shish",
@@ -325,7 +325,7 @@
     "allergens": [1, 6, 10, 14],
     "isVeg": true,
     "category": "Light Bites",
-    "imageUrl": "/dishes/falafel.jpeg"
+    "imageUrl": "/dishes/falafel.webp"
   },
   {
     "id": "ww-wings",
@@ -338,7 +338,7 @@
       { "name": "10 Pieces", "price": 10.95 }
     ],
     "category": "Wings & Wraps",
-    "imageUrl": "/dishes/chicken-wings.jpeg"
+    "imageUrl": "/dishes/chicken-wings.webp"
   },
   {
     "id": "ww-boneless",

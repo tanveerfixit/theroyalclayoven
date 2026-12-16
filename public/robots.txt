@@ -4,9 +4,6 @@ Allow: /menu
 Allow: /takeaway
 Allow: /booking
 Allow: /llms.txt
-Disallow: /admin
-Disallow: /profile
-Disallow: /history
 
 # AI Crawlers & LLM Agents
 User-agent: GPTBot

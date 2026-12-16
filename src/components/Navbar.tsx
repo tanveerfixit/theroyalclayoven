@@ -4,9 +4,9 @@
  */
 
 import React, { useEffect } from 'react';
-import { Menu, X, CookingPot, Calendar, Home, BookOpen, Clock, LogOut, User } from 'lucide-react';
-import { googleLogout } from '@react-oauth/google';
+import { Menu, X, CookingPot, Calendar, Home, BookOpen, LogOut, User } from 'lucide-react';
 import { UserProfile } from '../types';
+import { TAB_TO_PATH } from '../utils/seoMeta';
 
 interface NavbarProps {
   currentTab: string;
@@ -74,7 +74,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   // Listening to profile_updated handles standard session changes.
 
   const handleLogout = () => {
-    googleLogout();
+    import('@react-oauth/google').then((m) => m.googleLogout()).catch(() => {});
     setUser(null);
     localStorage.removeItem('clay_oven_google_user');
     localStorage.removeItem('clay_oven_user_token');
@@ -83,11 +83,18 @@ export const Navbar: React.FC<NavbarProps> = ({
     window.dispatchEvent(new Event('admin_session_updated'));
   };
 
+  const handleSpaNavClick = (e: React.MouseEvent<HTMLAnchorElement>, tab: string, after?: () => void) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    setCurrentTab(tab);
+    if (after) after();
+  };
+
   const navItems = [
-    { id: 'home', label: 'THE RESTAURANT', icon: Home },
-    { id: 'menu', label: 'OUR MENU', icon: BookOpen },
-    { id: 'takeaway', label: 'ORDER ONLINE / TAKEAWAY', icon: CookingPot },
-    { id: 'booking', label: 'BOOK A TABLE', icon: Calendar }
+    { id: 'home', href: TAB_TO_PATH.home, label: 'THE RESTAURANT', icon: Home },
+    { id: 'menu', href: TAB_TO_PATH.menu, label: 'OUR MENU', icon: BookOpen },
+    { id: 'takeaway', href: TAB_TO_PATH.takeaway, label: 'ORDER ONLINE / TAKEAWAY', icon: CookingPot },
+    { id: 'booking', href: TAB_TO_PATH.booking, label: 'BOOK A TABLE', icon: Calendar }
   ];
 
   return (
@@ -111,13 +118,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           
           {/* Logo Brand Area (Centered on Mobile, Left on Desktop) */}
           <div className="flex-1 flex justify-center lg:justify-start lg:flex-none">
-            <button 
-              type="button"
+            <a 
+              href={TAB_TO_PATH.home}
               id="nav-logo"
-              onClick={() => {
-                setCurrentTab('home');
-                setIsOpen(false);
-              }}
+              onClick={(e) => handleSpaNavClick(e, 'home', () => setIsOpen(false))}
               className="flex flex-col text-center lg:text-left focus:outline-none group"
             >
               <span className="font-serif text-base sm:text-xl lg:text-2xl font-bold tracking-wide text-brand-dark group-hover:text-brand-accent transition-colors duration-200 leading-tight">
@@ -126,7 +130,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span className="hidden sm:block font-sans text-[11px] tracking-[0.18em] text-brand-muted uppercase mt-0.5 font-medium">
                 Pakistani Cuisine &amp; Takeaway
               </span>
-            </button>
+            </a>
           </div>
           
           {/* Desktop Navigation (Center) */}
@@ -135,14 +139,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               const Icon = item.icon;
               const isActive = currentTab === item.id;
               return (
-                <button
-                  type="button"
+                <a
+                  href={item.href}
                   id={`nav-item-desktop-${item.id}`}
                   key={item.id}
-                  onClick={() => {
-                    setCurrentTab(item.id);
-                    setIsOpen(false);
-                  }}
+                  onClick={(e) => handleSpaNavClick(e, item.id, () => setIsOpen(false))}
                   className={`flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold tracking-wide transition-colors duration-200 rounded-full whitespace-nowrap min-h-[38px] ${
                     isActive
                       ? 'bg-brand-dark text-white shadow-xs'
@@ -151,7 +152,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 >
                   <Icon className="w-3.5 h-3.5 stroke-[1.8] shrink-0" />
                   <span>{item.label}</span>
-                </button>
+                </a>
               );
             })}
           </div>
@@ -191,16 +192,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                       
                       {/* Dropdown Options */}
                       <div className="p-1.5 space-y-0.5">
-                        <button
-                          onClick={() => {
-                            setCurrentTab('profile');
-                            setIsDropdownOpen(false);
-                          }}
+                        <a
+                          href={TAB_TO_PATH.profile}
+                          onClick={(e) => handleSpaNavClick(e, 'profile', () => setIsDropdownOpen(false))}
                           className="w-full flex items-center px-3 py-2.5 text-left text-xs font-semibold text-brand-dark hover:bg-brand-dark/[0.05] transition-colors gap-2 rounded-xl"
                         >
                           <User className="w-4 h-4 text-brand-muted" />
                           <span>My Profile &amp; Orders</span>
-                        </button>
+                        </a>
                         
                         <button
                           onClick={() => {
@@ -258,14 +257,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               const Icon = item.icon;
               const isActive = currentTab === item.id;
               return (
-                <button
-                  type="button"
+                <a
+                  href={item.href}
                   id={`nav-item-mobile-${item.id}`}
                   key={item.id}
-                  onClick={() => {
-                    setCurrentTab(item.id);
-                    setIsOpen(false);
-                  }}
+                  onClick={(e) => handleSpaNavClick(e, item.id, () => setIsOpen(false))}
                   className={`w-full flex items-center px-4 py-3 text-sm font-semibold text-left rounded-xl transition-all min-h-[48px] ${
                     isActive
                       ? 'bg-brand-dark text-white shadow-xs'
@@ -274,7 +270,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 >
                   <Icon className="w-4 h-4 mr-3 stroke-[2]" />
                   {item.label}
-                </button>
+                </a>
               );
             })}
             
@@ -295,16 +291,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
-                    <button
-                      onClick={() => {
-                        setCurrentTab('profile');
-                        setIsOpen(false);
-                      }}
+                    <a
+                      href={TAB_TO_PATH.profile}
+                      onClick={(e) => handleSpaNavClick(e, 'profile', () => setIsOpen(false))}
                       className="flex items-center justify-center px-3 py-2.5 text-xs font-semibold text-brand-dark border border-brand-dark/15 hover:bg-brand-dark hover:text-white transition-colors gap-1.5 rounded-full min-h-[44px]"
                     >
                       <User className="w-3.5 h-3.5" />
                       <span>Profile</span>
-                    </button>
+                    </a>
                     <button
                       onClick={() => {
                         handleLogout();

@@ -7,6 +7,7 @@ import React from 'react';
 import { ChefHat, ShoppingBag, Calendar, Phone, Clock, MapPin, ArrowRight, ShieldCheck, Heart, Sparkles, X, Check, CheckCircle, Utensils, User, Mail } from 'lucide-react';
 import { MENU_ITEMS } from '../data/menu';
 import { BottomSheetDialog } from './BottomSheetDialog';
+import { TAB_TO_PATH } from '../utils/seoMeta';
 
 interface HomeViewProps {
   setCurrentTab: (tab: string) => void;
@@ -375,6 +376,16 @@ Gajar Ka Halwa | Traditional sweet carrot dessert.`);
     }
   };
 
+  const handleSpaNavClick = (e: React.MouseEvent<HTMLAnchorElement>, tab: string, beforeNav?: () => void) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      if (beforeNav) beforeNav();
+      return;
+    }
+    e.preventDefault();
+    if (beforeNav) beforeNav();
+    setCurrentTab(tab);
+  };
+
   // Highlight some premium items
   const featuredIds = ['pk-butter-chicken', 'pk-bbq-platter', 'co-lamb-chops', 'bg-smash'];
   const featuredItems = MENU_ITEMS.filter((item) => featuredIds.includes(item.id));
@@ -389,6 +400,10 @@ Gajar Ka Halwa | Traditional sweet carrot dessert.`);
           id="festive-event-section"
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 lg:py-12">
+            <h1 className="sr-only">
+              Pakistani Restaurant &amp; Takeaway in Shannon, Co. Clare
+            </h1>
+
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
               
               {/* Left Column: Clean Platter Photograph */}
@@ -397,6 +412,9 @@ Gajar Ka Halwa | Traditional sweet carrot dessert.`);
                   <img
                     src={imageFestiveBanner || '/christmas-platter.webp'}
                     alt={festiveHeader || 'Christmas Platter for Two'}
+                    width={896}
+                    height={504}
+                    decoding="async"
                     fetchPriority="high"
                     className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
                   />
@@ -419,9 +437,9 @@ Gajar Ka Halwa | Traditional sweet carrot dessert.`);
                     <Utensils className="w-3.5 h-3.5 shrink-0" />
                     <span>Seasonal Dine-In Special &bull; {festiveSubheader || 'Fri 25 – Sun 27'}</span>
                   </span>
-                  <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-white tracking-tight leading-[1.1] text-balance">
+                  <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-white tracking-tight leading-[1.1] text-balance">
                     {festiveHeader || 'Christmas Platter for Two'}
-                  </h1>
+                  </h2>
                   <p className="text-sm sm:text-base text-brand-beige/85 leading-relaxed max-w-xl">
                     Signature charcoal tandoor skewers, aromatic curries, fresh naan, and dessert served hot to your table.
                   </p>
@@ -439,16 +457,16 @@ Gajar Ka Halwa | Traditional sweet carrot dessert.`);
 
                 {/* Clear, Dominant Action Row */}
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
-                  <button
-                    type="button"
+                  <a
+                    href={TAB_TO_PATH.takeaway}
                     id="hero-order-btn"
-                    onClick={() => setCurrentTab('takeaway')}
+                    onClick={(e) => handleSpaNavClick(e, 'takeaway')}
                     className="sm:flex-1 bg-brand-accent hover:bg-[#b54e29] text-white px-7 py-3.5 text-sm font-bold uppercase tracking-wider rounded-full shadow-[0_8px_24px_rgba(200,90,50,0.4)] active:scale-[0.98] transition-all flex items-center justify-center gap-2 min-h-[52px] cursor-pointer"
                   >
                     <ShoppingBag className="w-4 h-4 shrink-0" />
                     <span>Order Takeaway / Delivery</span>
                     <ArrowRight className="w-4 h-4 shrink-0" />
-                  </button>
+                  </a>
 
                   <button
                     type="button"
@@ -695,7 +713,7 @@ Gajar Ka Halwa | Traditional sweet carrot dessert.`);
             </div>
 
             <h1 className="font-serif text-3xl sm:text-5xl md:text-6xl font-bold text-white tracking-tight leading-[1.1] text-balance drop-shadow-sm">
-              Flame, Smoke &amp; Tradition
+              Pakistani Restaurant &amp; Takeaway in Shannon, Co. Clare
             </h1>
 
             <p className="font-sans text-sm sm:text-base md:text-lg text-brand-beige/90 max-w-2xl mx-auto font-normal leading-relaxed">
@@ -703,23 +721,23 @@ Gajar Ka Halwa | Traditional sweet carrot dessert.`);
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-3 pt-2">
-              <button
-                type="button"
+              <a
+                href={TAB_TO_PATH.takeaway}
                 id="hero-order-btn"
-                onClick={() => setCurrentTab('takeaway')}
+                onClick={(e) => handleSpaNavClick(e, 'takeaway')}
                 className="w-full sm:w-auto bg-brand-accent text-white px-8 py-3.5 text-sm font-bold tracking-wider uppercase hover:bg-amber-600 transition-all duration-200 rounded-full shadow-lg active:scale-[0.98] flex items-center justify-center group cursor-pointer min-h-[48px]"
               >
                 <span>Order Takeaway / Delivery</span>
                 <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setCurrentTab('booking')}
+              </a>
+              <a
+                href={TAB_TO_PATH.booking}
+                onClick={(e) => handleSpaNavClick(e, 'booking')}
                 className="w-full sm:w-auto bg-white/10 hover:bg-white/20 text-white border border-white/20 px-7 py-3.5 text-sm font-bold tracking-wider uppercase transition-all duration-200 rounded-full active:scale-[0.98] flex items-center justify-center cursor-pointer min-h-[48px] backdrop-blur-xs"
               >
                 <Calendar className="w-4 h-4 mr-2" />
                 <span>Book a Table</span>
-              </button>
+              </a>
             </div>
 
             {/* Compact Trust & Offer Strip */}
@@ -789,14 +807,14 @@ Gajar Ka Halwa | Traditional sweet carrot dessert.`);
             Furthermore, we cater for all parties, including special in-house celebrations (accommodating up to 50 guests) and corporate or outdoor events with tailored buffet services.
           </p>
           <div className="pt-2">
-            <button
-              type="button"
+            <a
+              href={TAB_TO_PATH.booking}
               id="story-catering-btn"
-              onClick={() => setCurrentTab('booking')}
+              onClick={(e) => handleSpaNavClick(e, 'booking')}
               className="inline-flex items-center text-sm font-mono text-brand-dark hover:text-brand-accent tracking-widest font-bold uppercase transition-colors"
             >
               Inquire About Catering <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
-            </button>
+            </a>
           </div>
         </div>
 
@@ -804,8 +822,11 @@ Gajar Ka Halwa | Traditional sweet carrot dessert.`);
           <div className="space-y-3 sm:space-y-4">
             <div className="h-44 sm:h-64 rounded-2xl overflow-hidden border border-brand-dark/[0.08] bg-white shadow-[0_2px_10px_rgba(44,38,33,0.04)]">
               <img 
-                src={optimizeUnsplashUrl(imageHeritageLeft, 500)} 
+                src={optimizeUnsplashUrl(imageHeritageLeft, 440, 65)} 
                 alt="Karahi cooking" 
+                width={440}
+                height={320}
+                decoding="async"
                 className="w-full h-full object-cover"
                 referrerPolicy="no-referrer"
                 loading="lazy"
@@ -824,8 +845,11 @@ Gajar Ka Halwa | Traditional sweet carrot dessert.`);
             </div>
             <div className="h-44 sm:h-64 rounded-2xl overflow-hidden border border-brand-dark/[0.08] bg-white shadow-[0_2px_10px_rgba(44,38,33,0.04)]">
               <img 
-                src={optimizeUnsplashUrl(imageHeritageRight, 500)} 
+                src={optimizeUnsplashUrl(imageHeritageRight, 440, 65)} 
                 alt="Skewers roasting" 
+                width={440}
+                height={320}
+                decoding="async"
                 className="w-full h-full object-cover"
                 referrerPolicy="no-referrer"
                 loading="lazy"
@@ -847,15 +871,26 @@ Gajar Ka Halwa | Traditional sweet carrot dessert.`);
                 Our Signature Selection
               </h2>
             </div>
-            <button
-              type="button"
-              id="view-all-menu-btn"
-              onClick={() => setCurrentTab('takeaway')}
-              className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-dark hover:text-brand-accent bg-brand-beige border border-brand-dark/[0.08] px-4 py-2 rounded-full transition-colors self-start sm:self-auto"
-            >
-              <span>Browse Full Menu</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+              <a
+                href={TAB_TO_PATH.menu}
+                id="view-menu-booklet-btn"
+                onClick={(e) => handleSpaNavClick(e, 'menu')}
+                className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-dark hover:text-brand-accent bg-brand-beige border border-brand-dark/[0.08] px-4 py-2 rounded-full transition-colors"
+              >
+                <span>View Menu</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </a>
+              <a
+                href={TAB_TO_PATH.takeaway}
+                id="view-all-menu-btn"
+                onClick={(e) => handleSpaNavClick(e, 'takeaway')}
+                className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-dark hover:text-brand-accent bg-brand-beige border border-brand-dark/[0.08] px-4 py-2 rounded-full transition-colors"
+              >
+                <span>Browse Full Menu</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </a>
+            </div>
           </div>
 
           <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 -mx-4 px-4 pb-2 scrollbar-none md:mx-0 md:px-0 md:pb-0 md:grid md:grid-cols-2 lg:grid-cols-4 md:gap-5">
@@ -887,17 +922,18 @@ Gajar Ka Halwa | Traditional sweet carrot dessert.`);
                   <span className="text-base font-extrabold text-brand-dark tabular-nums">
                     &euro;{item.price.toFixed(2)}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      localStorage.setItem('clay_oven_pending_order_dish_id', item.id);
-                      setCurrentTab('takeaway');
-                    }}
+                  <a
+                    href={TAB_TO_PATH.takeaway}
+                    onClick={(e) =>
+                      handleSpaNavClick(e, 'takeaway', () => {
+                        localStorage.setItem('clay_oven_pending_order_dish_id', item.id);
+                      })
+                    }
                     className="inline-flex items-center gap-1 bg-brand-dark hover:bg-brand-accent text-white text-xs font-bold px-4 py-2 rounded-full transition-colors min-h-[36px]"
                   >
                     <span>Order</span>
                     <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
+                  </a>
                 </div>
               </div>
             ))}
@@ -1005,14 +1041,14 @@ Gajar Ka Halwa | Traditional sweet carrot dessert.`);
               </p>
             </div>
 
-            <button
-              type="button"
+            <a
+              href={TAB_TO_PATH.booking}
               id="direct-book-table-btn"
-              onClick={() => setCurrentTab('booking')}
-              className="w-full bg-brand-accent text-white py-3.5 text-sm font-mono tracking-wider font-bold uppercase transition-all duration-200 hover:bg-brand-beige hover:text-brand-dark"
+              onClick={(e) => handleSpaNavClick(e, 'booking')}
+              className="w-full block text-center bg-brand-accent text-white py-3.5 text-sm font-mono tracking-wider font-bold uppercase transition-all duration-200 hover:bg-brand-beige hover:text-brand-dark"
             >
               Inquire Event Space
-            </button>
+            </a>
           </div>
 
         </div>

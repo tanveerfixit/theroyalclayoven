@@ -5,25 +5,26 @@
 
 import React from 'react';
 import { Navbar } from './components/Navbar';
+import { HomeView } from './components/HomeView';
 import { CartItem, MenuItem, SelectedModifier } from './types';
 import { Plus, Minus, Trash2, X, ShoppingBag, Send, PhoneCall, MessageCircle, CookingPot, Home, Calendar, User } from 'lucide-react';
-import { useGoogleOneTapLogin } from '@react-oauth/google';
-import { jwtDecode } from 'jwt-decode';
 import { CookieConsent } from './components/CookieConsent';
+import { getRouteMeta, TAB_TO_PATH } from './utils/seoMeta';
 
-// Dynamic imports of views to improve mobile load speeds and reduce FCP bundle footprint
-const HomeView = React.lazy(() => import('./components/HomeView').then(m => ({ default: m.HomeView })));
+// Dynamic imports of secondary views to keep initial mobile FCP/TBT lean
 const MenuView = React.lazy(() => import('./components/MenuView').then(m => ({ default: m.MenuView })));
 const OrderView = React.lazy(() => import('./components/OrderView').then(m => ({ default: m.OrderView })));
 const BookingView = React.lazy(() => import('./components/BookingView').then(m => ({ default: m.BookingView })));
 const HistoryView = React.lazy(() => import('./components/HistoryView').then(m => ({ default: m.HistoryView })));
 const ProfileView = React.lazy(() => import('./components/ProfileView').then(m => ({ default: m.ProfileView })));
 const AdminDashboard = React.lazy(() => import('./components/AdminDashboard').then(m => ({ default: m.AdminDashboard })));
-const AuthModal = React.lazy(() => import('./components/AuthModal').then(m => ({ default: m.AuthModal })));
+const NotFoundView = React.lazy(() => import('./components/NotFoundView').then(m => ({ default: m.NotFoundView })));
+const AuthModalWithGoogle = React.lazy(() => import('./components/AuthModalWithGoogle').then(m => ({ default: m.AuthModalWithGoogle })));
+const GoogleOneTapManager = React.lazy(() => import('./components/GoogleOneTapManager').then(m => ({ default: m.GoogleOneTapManager })));
 
 // Brand themed loading animation aligned with editorial/sharp style guidelines
 const BrandLoader = () => (
-  <div className="min-h-[60vh] w-full flex flex-col items-center justify-center space-y-4 animate-fade-in bg-brand-beige">
+  <div className="min-h-[100dvh] w-full flex flex-col items-center justify-center space-y-4 animate-fade-in bg-brand-beige">
     <div className="relative w-10 h-10">
       <div className="absolute inset-0 border border-brand-accent/20 rounded-none"></div>
       <div className="absolute inset-0 border border-t-brand-accent border-r-brand-accent rounded-none animate-spin"></div>
@@ -35,71 +36,34 @@ const BrandLoader = () => (
 );
 
 export default function App() {
-  // Check if session exists or if admin view is active to determine whether to disable One Tap
+  // Check if session exists or if admin view is active to determine whether to enable deferred Google One Tap
   const hasUserSession = !!localStorage.getItem('clay_oven_google_user');
   const isAdminView = typeof window !== 'undefined' && (window.location.hash.includes('admin') || window.location.pathname.includes('admin'));
+  const [enableDeferredOneTap, setEnableDeferredOneTap] = React.useState(false);
 
-  useGoogleOneTapLogin({
-    onSuccess: async (credentialResponse) => {
-      try {
-        const token = credentialResponse.credential;
-        if (!token) return;
+  React.useEffect(() => {
+    if (hasUserSession || isAdminView) return;
+    let timerId: ReturnType<typeof setTimeout> | undefined;
+    const activate = () => setEnableDeferredOneTap(true);
 
-        const decoded: any = jwtDecode(token);
-        const user = {
-          name: decoded.name || '',
-          email: decoded.email || '',
-          picture: decoded.picture || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=120',
-          provider: 'google'
-        };
+    const schedule = () => {
+      timerId = setTimeout(activate, 6000);
+    };
 
-        // Save user to localStorage
-        localStorage.setItem('clay_oven_google_user', JSON.stringify(user));
+    if (document.readyState === 'complete') {
+      schedule();
+    } else {
+      window.addEventListener('load', schedule, { once: true });
+    }
 
-        // Verify Google ID token server-side and sync profile
-        try {
-          const response = await fetch('/api/auth/google', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ idToken: token })
-          });
-          if (response.ok) {
-            const dbUser = await response.json();
-            if (dbUser.userToken) {
-              localStorage.setItem('clay_oven_user_token', dbUser.userToken);
-            }
-            if (dbUser.adminToken) {
-              localStorage.setItem('clay_oven_admin_token', dbUser.adminToken);
-              window.dispatchEvent(new Event('admin_session_updated'));
-            }
-            const mergedUser = {
-              ...user,
-              name: dbUser.name || user.name,
-              picture: dbUser.picture || user.picture,
-              phone: dbUser.phone || undefined,
-              address: dbUser.address || undefined,
-              eircode: dbUser.eircode || undefined,
-              dietaryPreferences: dbUser.dietaryPreferences || undefined
-            };
-            localStorage.setItem('clay_oven_google_user', JSON.stringify(mergedUser));
-          }
-        } catch (err) {
-          console.error('Failed to sync google auto-login profile with database:', err);
-        }
+    ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach((evt) => {
+      window.addEventListener(evt, activate, { once: true, passive: true });
+    });
 
-        // Notify app components to re-load user state
-        window.dispatchEvent(new Event('profile_updated'));
-      } catch (err) {
-        console.error('Failed to parse Google One Tap credentials:', err);
-      }
-    },
-    onError: () => {
-      // Graceful silence for dev/localhost or dismissed prompts
-    },
-    disabled: hasUserSession || isAdminView,
-    auto_select: true,
-    use_fedcm_for_prompt: true
-  });
+    return () => {
+      if (timerId !== undefined) clearTimeout(timerId);
+    };
+  }, [hasUserSession, isAdminView]);
 
   const [businessInfo, setBusinessInfo] = React.useState({
     business_name: 'THE ROYAL CLAY OVEN',
@@ -154,19 +118,22 @@ export default function App() {
   }, []);
 
   const [currentTab, setCurrentTabInternal] = React.useState<string>(() => {
-    const path = window.location.pathname.replace(/^\/|\/$/g, '');
-    if (['home', 'menu', 'takeaway', 'booking', 'history', 'profile', 'admin'].includes(path)) {
-      return path;
-    }
-    return 'home';
+    return getRouteMeta(window.location.pathname).tab;
   });
 
   const setCurrentTab = (tab: string) => {
     setCurrentTabInternal(tab);
-    const targetPath = tab === 'home' ? '/' : `/${tab}`;
+    const targetPath = (TAB_TO_PATH as Record<string, string>)[tab] || '/';
     if (window.location.pathname !== targetPath) {
       window.history.pushState(null, '', targetPath);
     }
+  };
+
+  const handleSpaNavClick = (e: React.MouseEvent<HTMLAnchorElement>, tab: string, after?: () => void) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    setCurrentTab(tab);
+    if (after) after();
   };
 
   // Always start pages cleanly at the top on initial load, tab change, or browser navigation
@@ -190,57 +157,35 @@ export default function App() {
 
   React.useEffect(() => {
     const handlePopState = () => {
-      const path = window.location.pathname.replace(/^\/|\/$/g, '');
-      if (['home', 'menu', 'takeaway', 'booking', 'history', 'profile', 'admin'].includes(path)) {
-        setCurrentTabInternal(path);
-      } else if (path === '') {
-        setCurrentTabInternal('home');
-      }
+      setCurrentTabInternal(getRouteMeta(window.location.pathname).tab);
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
   React.useEffect(() => {
-    const metaTitles: Record<string, string> = {
-      home: 'The Royal Clay Oven | Authentic Pakistani Cuisine & Takeaway Shannon',
-      menu: 'Our Menu | The Royal Clay Oven | Authentic Pakistani Dishes',
-      takeaway: 'Order Takeaway Online | The Royal Clay Oven Shannon',
-      booking: 'Book a Table | The Royal Clay Oven Shannon',
-      history: 'Order History | The Royal Clay Oven',
-      profile: 'My Profile | The Royal Clay Oven',
-      admin: 'Admin Console | The Royal Clay Oven',
-    };
+    const targetPath = currentTab === '404' ? '/__not_found__' : ((TAB_TO_PATH as Record<string, string>)[currentTab] || '/');
+    const meta = getRouteMeta(targetPath);
 
-    const metaDescriptions: Record<string, string> = {
-      home: 'Enjoy authentic Pakistani cuisine, charcoal-fired clay oven tandoori, fresh flame-grilled kebabs, and pizzas from The Royal Clay Oven in Shannon, Co. Clare.',
-      menu: 'Browse the menu booklet of The Royal Clay Oven. Choose from authentic biryanis, flame-grilled kebabs, tandoori clay oven specialties, and fresh pizzas.',
-      takeaway: 'Order fresh Halal Pakistani food and takeaway collection online directly from The Royal Clay Oven in Shannon.',
-      booking: 'Book your dining table online or reserve layouts for your events at The Royal Clay Oven in Shannon.',
-      history: 'View your local takeaway orders and history at The Royal Clay Oven.',
-      profile: 'Manage your user account profile and preferences at The Royal Clay Oven.',
-      admin: 'Administrative dashboard for managing store settings, menus, and orders at The Royal Clay Oven.',
-    };
-
-    const title = metaTitles[currentTab] || metaTitles.home;
-    const description = metaDescriptions[currentTab] || metaDescriptions.home;
-
-    document.title = title;
+    document.title = meta.title;
 
     const metaDescTag = document.querySelector('meta[name="description"]');
-    if (metaDescTag) {
-      metaDescTag.setAttribute('content', description);
-    }
+    if (metaDescTag) metaDescTag.setAttribute('content', meta.description);
+
+    const metaRobotsTag = document.querySelector('meta[name="robots"]');
+    if (metaRobotsTag) metaRobotsTag.setAttribute('content', meta.robots);
+
+    const canonicalTag = document.querySelector('link[rel="canonical"]');
+    if (canonicalTag) canonicalTag.setAttribute('href', meta.canonical);
 
     const ogTitleTag = document.querySelector('meta[property="og:title"]');
-    if (ogTitleTag) {
-      ogTitleTag.setAttribute('content', title);
-    }
+    if (ogTitleTag) ogTitleTag.setAttribute('content', meta.ogTitle);
 
     const ogDescTag = document.querySelector('meta[property="og:description"]');
-    if (ogDescTag) {
-      ogDescTag.setAttribute('content', description);
-    }
+    if (ogDescTag) ogDescTag.setAttribute('content', meta.ogDescription);
+
+    const ogUrlTag = document.querySelector('meta[property="og:url"]');
+    if (ogUrlTag) ogUrlTag.setAttribute('content', meta.ogUrl);
   }, [currentTab]);
 
   const [cart, setCart] = React.useState<CartItem[]>([]);
@@ -403,6 +348,7 @@ export default function App() {
             {currentTab === 'history' && <HistoryView />}
             {currentTab === 'profile' && <ProfileView />}
             {currentTab === 'admin' && <AdminDashboard />}
+            {currentTab === '404' && <NotFoundView setCurrentTab={setCurrentTab} />}
           </React.Suspense>
         </div>
       </main>
@@ -449,16 +395,13 @@ export default function App() {
                     </div>
                     <p className="text-base font-semibold text-brand-dark">Your basket is empty</p>
                     <p className="text-xs text-brand-muted">Add dishes from the menu to get started.</p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsCartOpen(false);
-                        setCurrentTab('takeaway');
-                      }}
+                    <a
+                      href={TAB_TO_PATH.takeaway}
+                      onClick={(e) => handleSpaNavClick(e, 'takeaway', () => setIsCartOpen(false))}
                       className="inline-flex items-center justify-center bg-brand-accent hover:bg-brand-dark text-white text-xs font-bold uppercase tracking-wider px-5 py-2.5 rounded-full transition-colors min-h-[44px]"
                     >
                       Browse Menu
-                    </button>
+                    </a>
                   </div>
                 ) : (
                   <div className="space-y-3 overflow-y-auto pr-1 flex-1">
@@ -618,24 +561,24 @@ export default function App() {
             </span>
             <ul className="space-y-1.5 text-brand-muted uppercase">
               <li>
-                <button type="button" onClick={() => setCurrentTab('home')} className="hover:text-brand-dark transition-colors">
+                <a href={TAB_TO_PATH.home} onClick={(e) => handleSpaNavClick(e, 'home')} className="hover:text-brand-dark transition-colors">
                   The Restaurant
-                </button>
+                </a>
               </li>
               <li>
-                <button type="button" onClick={() => setCurrentTab('menu')} className="hover:text-brand-dark transition-colors">
+                <a href={TAB_TO_PATH.menu} onClick={(e) => handleSpaNavClick(e, 'menu')} className="hover:text-brand-dark transition-colors">
                   Our Menu Booklet
-                </button>
+                </a>
               </li>
               <li>
-                <button type="button" onClick={() => setCurrentTab('takeaway')} className="hover:text-brand-dark transition-colors">
+                <a href={TAB_TO_PATH.takeaway} onClick={(e) => handleSpaNavClick(e, 'takeaway')} className="hover:text-brand-dark transition-colors">
                   Collection Takeaway
-                </button>
+                </a>
               </li>
               <li>
-                <button type="button" onClick={() => setCurrentTab('booking')} className="hover:text-brand-dark transition-colors">
+                <a href={TAB_TO_PATH.booking} onClick={(e) => handleSpaNavClick(e, 'booking')} className="hover:text-brand-dark transition-colors">
                   Book Event Layout
-                </button>
+                </a>
               </li>
             </ul>
           </div>
@@ -699,16 +642,17 @@ export default function App() {
                 (tab.id === 'profile' && currentTab === 'history') ||
                 (tab.id === 'takeaway' && currentTab === 'menu');
               return (
-                <button
+                <a
                   key={tab.id}
-                  type="button"
-                  onClick={() => {
+                  href={(TAB_TO_PATH as Record<string, string>)[tab.id] || '/'}
+                  onClick={(e) => {
                     if (tab.id === 'profile' && !localStorage.getItem('clay_oven_google_user')) {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                      e.preventDefault();
                       setIsAuthModalOpen(true);
                       return;
                     }
-                    setCurrentTab(tab.id);
-                    window.scrollTo({ top: 0, behavior: 'instant' });
+                    handleSpaNavClick(e, tab.id, () => window.scrollTo({ top: 0, behavior: 'instant' }));
                   }}
                   className={`flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl min-h-[50px] transition-colors relative ${
                     isActive ? 'text-brand-accent' : 'text-brand-muted hover:text-brand-dark'
@@ -725,24 +669,32 @@ export default function App() {
                   <span className={`text-[11px] leading-tight ${isActive ? 'font-bold' : 'font-medium'}`}>
                     {tab.label}
                   </span>
-                </button>
+                </a>
               );
             })}
           </div>
         </nav>
       )}
 
-      <React.Suspense fallback={null}>
-        <AuthModal
-          isOpen={isAuthModalOpen}
-          onClose={() => setIsAuthModalOpen(false)}
-          onLoginSuccess={(user) => {
-            localStorage.setItem('clay_oven_google_user', JSON.stringify(user));
-            window.dispatchEvent(new Event('profile_updated'));
-            setCurrentTab('profile');
-          }}
-        />
-      </React.Suspense>
+      {enableDeferredOneTap && !hasUserSession && !isAdminView && !isAuthModalOpen && (
+        <React.Suspense fallback={null}>
+          <GoogleOneTapManager disabled={false} />
+        </React.Suspense>
+      )}
+
+      {isAuthModalOpen && (
+        <React.Suspense fallback={null}>
+          <AuthModalWithGoogle
+            isOpen={isAuthModalOpen}
+            onClose={() => setIsAuthModalOpen(false)}
+            onLoginSuccess={(user) => {
+              localStorage.setItem('clay_oven_google_user', JSON.stringify(user));
+              window.dispatchEvent(new Event('profile_updated'));
+              setCurrentTab('profile');
+            }}
+          />
+        </React.Suspense>
+      )}
 
       <CookieConsent />
     </div>
