@@ -55,6 +55,7 @@ const baseCspDirectives = {
     "'self'",
     "data:",
     "https://images.unsplash.com",
+    "https://just-eat-prod-eu-res.cloudinary.com",
     "https://www.google-analytics.com",
     "https://www.googletagmanager.com",
     "https://lh3.googleusercontent.com"
