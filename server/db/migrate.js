@@ -25,7 +25,7 @@ async function createIndexIfNotExists(connection, tableName, indexName, columnsS
   }
 }
 
-const TARGET_SCHEMA_VERSION = 7;
+const TARGET_SCHEMA_VERSION = 8;
 
 export async function runMigrations(pool) {
   try {
@@ -554,6 +554,7 @@ Complimentary green tea | Beverage`,
         discount_type ENUM('percent', 'fixed') NOT NULL DEFAULT 'percent',
         discount_value DECIMAL(10,2) NOT NULL,
         min_subtotal DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+        discount_tiers TEXT NULL,
         is_one_time TINYINT(1) NOT NULL DEFAULT 1,
         is_active TINYINT(1) NOT NULL DEFAULT 1,
         expires_at DATETIME NULL,
@@ -564,6 +565,12 @@ Complimentary green tea | Beverage`,
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
       )
     `);
+
+    try {
+      await connection.query('ALTER TABLE vouchers ADD COLUMN discount_tiers TEXT NULL AFTER min_subtotal');
+    } catch {
+      // Column already exists
+    }
 
     await createIndexIfNotExists(connection, 'vouchers', 'idx_vouchers_used_email', 'used_by_email');
     await createIndexIfNotExists(connection, 'vouchers', 'idx_vouchers_used_order', 'used_order_id');

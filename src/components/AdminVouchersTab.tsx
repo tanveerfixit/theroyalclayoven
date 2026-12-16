@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
   Tag, Plus, Search, RefreshCw, Copy, Check, Trash2, Loader2,
-  CheckCircle2, Ban, Clock, Mail, ShoppingBag, Sparkles
+  CheckCircle2, Ban, Clock, Mail, ShoppingBag, Sparkles, Upload, FileSpreadsheet, Download, AlertCircle
 } from 'lucide-react';
-import { Voucher } from '../types';
+import { Voucher, DiscountTier } from '../types';
 
 interface AdminVouchersTabProps {
   adminHeaders: (extra?: Record<string, string>) => Record<string, string>;
@@ -37,18 +37,149 @@ export const AdminVouchersTab: React.FC<AdminVouchersTabProps> = ({
   }, [searchQuery]);
 
   // Create form state
-  const [mode, setMode] = useState<'single' | 'bulk'>('single');
+  const [mode, setMode] = useState<'single' | 'bulk' | 'csv'>('single');
   const [code, setCode] = useState('');
   const [prefix, setPrefix] = useState('RCO');
   const [count, setCount] = useState(10);
-  const [discountType, setDiscountType] = useState<'percent' | 'fixed'>('percent');
+  const [discountType, setDiscountType] = useState<'percent' | 'fixed' | 'tiered'>('percent');
   const [discountValue, setDiscountValue] = useState('10');
   const [minSubtotal, setMinSubtotal] = useState('0');
+  const [tier1Min, setTier1Min] = useState('35');
+  const [tier1Value, setTier1Value] = useState('5');
+  const [tier2Min, setTier2Min] = useState('70');
+  const [tier2Value, setTier2Value] = useState('10');
   const [isOneTime, setIsOneTime] = useState(true);
   const [expiresAt, setExpiresAt] = useState('');
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [lastCreatedCodes, setLastCreatedCodes] = useState<string[]>([]);
+
+  // CSV Import state
+  const [csvText, setCsvText] = useState('');
+  const [csvFileName, setCsvFileName] = useState<string | null>(null);
+  const [duplicateMode, setDuplicateMode] = useState<'skip' | 'error'>('skip');
+  const [isDraggingCsv, setIsDraggingCsv] = useState(false);
+  const [csvResult, setCsvResult] = useState<{
+    totalRows: number;
+    insertedCount: number;
+    skippedDuplicates: number;
+    invalidCount: number;
+    invalidRows: Array<{ row: number; code: string; reason: string }>;
+    insertedCodesPreview: string[];
+    message: string;
+  } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const switchMode = (nextMode: 'single' | 'bulk' | 'csv') => {
+    setMode(nextMode);
+    setCsvResult(null);
+    if (nextMode === 'csv' && discountType === 'percent' && discountValue === '10' && minSubtotal === '0') {
+      setDiscountType('tiered');
+    }
+  };
+
+  const buildDiscountPayload = (): {
+    error?: string;
+    discountType: 'percent' | 'fixed';
+    discountValue: number;
+    minSubtotal: number;
+    discountTiers: DiscountTier[] | null;
+  } => {
+    if (discountType === 'tiered') {
+      const m1 = parseFloat(tier1Min);
+      const v1 = parseFloat(tier1Value);
+      const m2 = parseFloat(tier2Min);
+      const v2 = parseFloat(tier2Value);
+      if (!Number.isFinite(m1) || m1 < 0 || !Number.isFinite(v1) || v1 <= 0) {
+        return { error: 'Tier 1 requires a valid minimum subtotal and positive € discount.', discountType: 'fixed', discountValue: 5, minSubtotal: 35, discountTiers: null };
+      }
+      const tiers: DiscountTier[] = [{ minSubtotal: m1, discountType: 'fixed', discountValue: v1 }];
+      if (tier2Min.trim() !== '' || tier2Value.trim() !== '') {
+        if (!Number.isFinite(m2) || m2 < 0 || !Number.isFinite(v2) || v2 <= 0) {
+          return { error: 'Tier 2 requires a valid minimum subtotal and positive € discount.', discountType: 'fixed', discountValue: 5, minSubtotal: 35, discountTiers: null };
+        }
+        tiers.push({ minSubtotal: m2, discountType: 'fixed', discountValue: v2 });
+      }
+      tiers.sort((a, b) => a.minSubtotal - b.minSubtotal);
+      return {
+        discountType: 'fixed',
+        discountValue: tiers[0].discountValue,
+        minSubtotal: tiers[0].minSubtotal,
+        discountTiers: tiers,
+      };
+    }
+
+    const numericDiscount = parseFloat(discountValue);
+    if (!Number.isFinite(numericDiscount) || numericDiscount <= 0) {
+      return { error: 'Please enter a positive discount value.', discountType: 'percent', discountValue: 0, minSubtotal: 0, discountTiers: null };
+    }
+    if (discountType === 'percent' && numericDiscount > 100) {
+      return { error: 'Percentage discount cannot exceed 100%.', discountType: 'percent', discountValue: 0, minSubtotal: 0, discountTiers: null };
+    }
+    return {
+      discountType,
+      discountValue: numericDiscount,
+      minSubtotal: Math.max(0, parseFloat(minSubtotal) || 0),
+      discountTiers: null,
+    };
+  };
+
+  const csvPreview = useMemo(() => {
+    const lines = csvText
+      .replace(/^\uFEFF/, '')
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (lines.length === 0) return { lineCount: 0, sampleCodes: [] as string[], hasHeader: false };
+    const firstCell = lines[0].split(/[,;\t]/)[0].replace(/^"|"$/g, '').trim().toLowerCase();
+    const headerNames = new Set(['code', 'voucher', 'voucher_code', 'vouchercode', 'promo', 'promo_code', 'promocode', 'coupon', 'coupon_code']);
+    const hasHeader = headerNames.has(firstCell);
+    const dataLines = hasHeader ? lines.slice(1) : lines;
+    const sampleCodes = dataLines
+      .slice(0, 5)
+      .map((l) => l.split(/[,;\t]/)[0].replace(/^"|"$/g, '').trim().toUpperCase())
+      .filter(Boolean);
+    return { lineCount: dataLines.length, sampleCodes, hasHeader };
+  }, [csvText]);
+
+  const handleCsvFileSelected = async (file: File) => {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      onNotify({
+        isOpen: true,
+        type: 'error',
+        title: 'File Too Large',
+        message: 'CSV file must be smaller than 5 MB.',
+      });
+      return;
+    }
+    try {
+      const text = await file.text();
+      setCsvText(text);
+      setCsvFileName(file.name);
+      setCsvResult(null);
+    } catch {
+      onNotify({
+        isOpen: true,
+        type: 'error',
+        title: 'File Read Error',
+        message: 'Could not read the selected CSV file.',
+      });
+    }
+  };
+
+  const handleDownloadSampleCsv = () => {
+    const sample = 'code,note\nRCO-FLYER-001,€5 off €35 or €10 off €70\nRCO-FLYER-002,€5 off €35 or €10 off €70\nRCO-FLYER-003,€5 off €35 or €10 off €70\n';
+    const blob = new Blob([sample], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'promo-vouchers-sample.csv';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
 
   const fetchVouchers = useCallback(async () => {
     setLoading(true);
@@ -91,14 +222,94 @@ export const AdminVouchersTab: React.FC<AdminVouchersTabProps> = ({
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    const numericDiscount = parseFloat(discountValue);
-    if (!Number.isFinite(numericDiscount) || numericDiscount <= 0) {
+    const rule = buildDiscountPayload();
+    if (rule.error) {
       onNotify({
         isOpen: true,
         type: 'error',
         title: 'Invalid Discount',
-        message: 'Please enter a positive discount value.',
+        message: rule.error,
       });
+      return;
+    }
+
+    if (mode === 'csv') {
+      if (!csvText.trim()) {
+        onNotify({
+          isOpen: true,
+          type: 'error',
+          title: 'CSV Required',
+          message: 'Please choose a CSV file or paste voucher codes to import.',
+        });
+        return;
+      }
+
+      setSubmitting(true);
+      setCsvResult(null);
+      setLastCreatedCodes([]);
+      try {
+        const res = await fetch('/api/admin/vouchers/import-csv', {
+          method: 'POST',
+          headers: adminHeaders(),
+          body: JSON.stringify({
+            csvText,
+            discountType: rule.discountType,
+            discountValue: rule.discountValue,
+            minSubtotal: rule.minSubtotal,
+            discountTiers: rule.discountTiers,
+            isOneTime,
+            expiresAt: expiresAt || null,
+            note: note.trim() || null,
+            duplicateMode,
+          }),
+        });
+
+        if (res.status === 401) {
+          onUnauthorized();
+          return;
+        }
+
+        const data = await res.json();
+        if (!res.ok) {
+          onNotify({
+            isOpen: true,
+            type: 'error',
+            title: 'CSV Import Failed',
+            message: data.error || 'Could not import vouchers from CSV.',
+          });
+          return;
+        }
+
+        setCsvResult({
+          totalRows: data.totalRows || 0,
+          insertedCount: data.insertedCount || 0,
+          skippedDuplicates: data.skippedDuplicates || 0,
+          invalidCount: data.invalidCount || 0,
+          invalidRows: data.invalidRows || [],
+          insertedCodesPreview: data.insertedCodesPreview || [],
+          message: data.message || 'Vouchers imported.',
+        });
+        setCsvText('');
+        setCsvFileName(null);
+        if (fileInputRef.current) fileInputRef.current.value = '';
+        onNotify({
+          isOpen: true,
+          type: 'success',
+          title: 'CSV Vouchers Imported',
+          message: data.message || `Imported ${data.insertedCount} vouchers.`,
+        });
+        await fetchVouchers();
+      } catch (err) {
+        console.error('Error importing CSV vouchers:', err);
+        onNotify({
+          isOpen: true,
+          type: 'error',
+          title: 'Connection Error',
+          message: 'Failed to connect to server while importing CSV.',
+        });
+      } finally {
+        setSubmitting(false);
+      }
       return;
     }
 
@@ -112,9 +323,10 @@ export const AdminVouchersTab: React.FC<AdminVouchersTabProps> = ({
           code: mode === 'single' ? code.trim().toUpperCase() : undefined,
           prefix: mode === 'bulk' ? prefix.trim().toUpperCase() : 'RCO',
           count: mode === 'bulk' ? count : 1,
-          discountType,
-          discountValue: numericDiscount,
-          minSubtotal: parseFloat(minSubtotal) || 0,
+          discountType: rule.discountType,
+          discountValue: rule.discountValue,
+          minSubtotal: rule.minSubtotal,
+          discountTiers: rule.discountTiers,
           isOneTime,
           expiresAt: expiresAt || null,
           note: note.trim() || null,
@@ -237,10 +449,10 @@ export const AdminVouchersTab: React.FC<AdminVouchersTabProps> = ({
               Generate single or bulk codes. Once redeemed at checkout, the customer email and order ID are logged below.
             </p>
           </div>
-          <div className="flex bg-brand-beige/60 p-1 border border-brand-dark/10 shrink-0">
+          <div className="flex flex-wrap bg-brand-beige/60 p-1 border border-brand-dark/10 shrink-0">
             <button
               type="button"
-              onClick={() => setMode('single')}
+              onClick={() => switchMode('single')}
               className={`px-3 py-1 text-xs font-mono font-bold uppercase transition-colors ${
                 mode === 'single' ? 'bg-brand-dark text-white' : 'text-brand-dark/70 hover:text-brand-dark'
               }`}
@@ -249,18 +461,28 @@ export const AdminVouchersTab: React.FC<AdminVouchersTabProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setMode('bulk')}
+              onClick={() => switchMode('bulk')}
               className={`px-3 py-1 text-xs font-mono font-bold uppercase transition-colors ${
                 mode === 'bulk' ? 'bg-brand-dark text-white' : 'text-brand-dark/70 hover:text-brand-dark'
               }`}
             >
               Bulk Generate
             </button>
+            <button
+              type="button"
+              onClick={() => switchMode('csv')}
+              className={`px-3 py-1 text-xs font-mono font-bold uppercase transition-colors flex items-center gap-1.5 ${
+                mode === 'csv' ? 'bg-brand-accent text-white' : 'text-brand-dark/70 hover:text-brand-dark'
+              }`}
+            >
+              <Upload className="w-3 h-3" />
+              <span>Import CSV</span>
+            </button>
           </div>
         </div>
 
         <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {mode === 'single' ? (
+          {mode === 'single' && (
             <div>
               <label className="block text-[11px] font-mono uppercase tracking-wider text-brand-muted font-bold mb-1">
                 Voucher Code (blank = auto)
@@ -273,7 +495,9 @@ export const AdminVouchersTab: React.FC<AdminVouchersTabProps> = ({
                 className="w-full border border-brand-dark/20 px-3 py-2 text-xs font-mono uppercase focus:outline-none focus:border-brand-accent"
               />
             </div>
-          ) : (
+          )}
+
+          {mode === 'bulk' && (
             <>
               <div>
                 <label className="block text-[11px] font-mono uppercase tracking-wider text-brand-muted font-bold mb-1">
@@ -289,7 +513,7 @@ export const AdminVouchersTab: React.FC<AdminVouchersTabProps> = ({
               </div>
               <div>
                 <label className="block text-[11px] font-mono uppercase tracking-wider text-brand-muted font-bold mb-1">
-                  Quantity (1–100)
+                  Quantity (2–100)
                 </label>
                 <input
                   type="number"
@@ -303,49 +527,206 @@ export const AdminVouchersTab: React.FC<AdminVouchersTabProps> = ({
             </>
           )}
 
+          {mode === 'csv' && (
+            <div className="sm:col-span-2 lg:col-span-4 space-y-3">
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDraggingCsv(true);
+                }}
+                onDragLeave={() => setIsDraggingCsv(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsDraggingCsv(false);
+                  const dropped = e.dataTransfer.files?.[0];
+                  if (dropped) handleCsvFileSelected(dropped);
+                }}
+                className={`border-2 border-dashed p-4 transition-colors ${
+                  isDraggingCsv
+                    ? 'border-brand-accent bg-brand-accent/5'
+                    : 'border-brand-dark/20 bg-brand-beige/30'
+                }`}
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <FileSpreadsheet className="w-5 h-5 text-brand-accent shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-xs font-mono font-bold text-brand-dark">
+                        {csvFileName ? `Selected: ${csvFileName}` : 'Drop your CSV file here, or choose a file'}
+                      </p>
+                      <p className="text-[11px] text-brand-muted mt-0.5">
+                        Supports a plain list of codes (1 per line) or CSV columns (<code className="font-mono">code</code>, optional <code className="font-mono">note</code>, <code className="font-mono">expires_at</code>, <code className="font-mono">tiers</code>).
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleDownloadSampleCsv}
+                      className="px-2.5 py-1.5 border border-brand-dark/20 bg-white hover:bg-brand-beige/60 text-[11px] font-mono font-bold text-brand-dark flex items-center gap-1"
+                    >
+                      <Download className="w-3 h-3" />
+                      <span>Sample CSV</span>
+                    </button>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".csv,.txt,text/csv,text/plain"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleCsvFileSelected(file);
+                      }}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="px-3 py-1.5 bg-brand-dark hover:bg-brand-accent text-white text-[11px] font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors"
+                    >
+                      <Upload className="w-3 h-3" />
+                      <span>Choose CSV</span>
+                    </button>
+                  </div>
+                </div>
+
+                {csvPreview.lineCount > 0 && (
+                  <div className="mt-3 pt-2.5 border-t border-brand-dark/10 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+                    <span className="text-emerald-800 font-bold">
+                      Ready: {csvPreview.lineCount} row{csvPreview.lineCount === 1 ? '' : 's'} detected
+                      {csvPreview.hasHeader ? ' (header row skipped)' : ''}
+                    </span>
+                    {csvPreview.sampleCodes.length > 0 && (
+                      <span className="text-brand-muted">
+                        Preview: {csvPreview.sampleCodes.join(', ')}{csvPreview.lineCount > 5 ? ', ...' : ''}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono uppercase tracking-wider text-brand-muted font-bold mb-1">
+                  Or Paste CSV / Codes Directly (1 per line)
+                </label>
+                <textarea
+                  rows={3}
+                  value={csvText}
+                  onChange={(e) => {
+                    setCsvText(e.target.value);
+                    if (!e.target.value) setCsvFileName(null);
+                  }}
+                  placeholder={'code\nRCO-1001\nRCO-1002\nRCO-1003'}
+                  className="w-full border border-brand-dark/20 px-3 py-2 text-xs font-mono focus:outline-none focus:border-brand-accent"
+                />
+              </div>
+            </div>
+          )}
+
           <div>
             <label className="block text-[11px] font-mono uppercase tracking-wider text-brand-muted font-bold mb-1">
-              Discount Type
+              Discount Rule
             </label>
             <select
               value={discountType}
-              onChange={(e) => setDiscountType(e.target.value as 'percent' | 'fixed')}
+              onChange={(e) => setDiscountType(e.target.value as 'percent' | 'fixed' | 'tiered')}
               className="w-full border border-brand-dark/20 px-3 py-2 text-xs font-mono bg-white focus:outline-none focus:border-brand-accent"
             >
+              <option value="tiered">Tiered (€5 off €35+ / €10 off €70+)</option>
               <option value="percent">Percentage (% off)</option>
               <option value="fixed">Fixed Amount (€ off)</option>
             </select>
           </div>
 
-          <div>
-            <label className="block text-[11px] font-mono uppercase tracking-wider text-brand-muted font-bold mb-1">
-              {discountType === 'percent' ? 'Discount (%)' : 'Discount (€)'}
-            </label>
-            <input
-              type="number"
-              step="0.01"
-              min="0.01"
-              max={discountType === 'percent' ? '100' : undefined}
-              value={discountValue}
-              onChange={(e) => setDiscountValue(e.target.value)}
-              required
-              className="w-full border border-brand-dark/20 px-3 py-2 text-xs font-mono focus:outline-none focus:border-brand-accent"
-            />
-          </div>
+          {discountType === 'tiered' ? (
+            <>
+              <div>
+                <label className="block text-[11px] font-mono uppercase tracking-wider text-brand-muted font-bold mb-1">
+                  Tier 1: Min € / Off €
+                </label>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={tier1Min}
+                    onChange={(e) => setTier1Min(e.target.value)}
+                    placeholder="Min €35"
+                    title="Tier 1 minimum order subtotal (€)"
+                    className="w-full border border-brand-dark/20 px-2.5 py-2 text-xs font-mono focus:outline-none focus:border-brand-accent"
+                  />
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    value={tier1Value}
+                    onChange={(e) => setTier1Value(e.target.value)}
+                    placeholder="Off €5"
+                    title="Tier 1 fixed discount (€)"
+                    className="w-full border border-brand-dark/20 px-2.5 py-2 text-xs font-mono focus:outline-none focus:border-brand-accent"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-[11px] font-mono uppercase tracking-wider text-brand-muted font-bold mb-1">
+                  Tier 2: Min € / Off €
+                </label>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={tier2Min}
+                    onChange={(e) => setTier2Min(e.target.value)}
+                    placeholder="Min €70"
+                    title="Tier 2 minimum order subtotal (€)"
+                    className="w-full border border-brand-dark/20 px-2.5 py-2 text-xs font-mono focus:outline-none focus:border-brand-accent"
+                  />
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    value={tier2Value}
+                    onChange={(e) => setTier2Value(e.target.value)}
+                    placeholder="Off €10"
+                    title="Tier 2 fixed discount (€)"
+                    className="w-full border border-brand-dark/20 px-2.5 py-2 text-xs font-mono focus:outline-none focus:border-brand-accent"
+                  />
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div>
+                <label className="block text-[11px] font-mono uppercase tracking-wider text-brand-muted font-bold mb-1">
+                  {discountType === 'percent' ? 'Discount (%)' : 'Discount (€)'}
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  max={discountType === 'percent' ? '100' : undefined}
+                  value={discountValue}
+                  onChange={(e) => setDiscountValue(e.target.value)}
+                  required
+                  className="w-full border border-brand-dark/20 px-3 py-2 text-xs font-mono focus:outline-none focus:border-brand-accent"
+                />
+              </div>
 
-          <div>
-            <label className="block text-[11px] font-mono uppercase tracking-wider text-brand-muted font-bold mb-1">
-              Min Order Subtotal (€)
-            </label>
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              value={minSubtotal}
-              onChange={(e) => setMinSubtotal(e.target.value)}
-              className="w-full border border-brand-dark/20 px-3 py-2 text-xs font-mono focus:outline-none focus:border-brand-accent"
-            />
-          </div>
+              <div>
+                <label className="block text-[11px] font-mono uppercase tracking-wider text-brand-muted font-bold mb-1">
+                  Min Order Subtotal (€)
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={minSubtotal}
+                  onChange={(e) => setMinSubtotal(e.target.value)}
+                  className="w-full border border-brand-dark/20 px-3 py-2 text-xs font-mono focus:outline-none focus:border-brand-accent"
+                />
+              </div>
+            </>
+          )}
 
           <div>
             <label className="block text-[11px] font-mono uppercase tracking-wider text-brand-muted font-bold mb-1">
@@ -359,7 +740,7 @@ export const AdminVouchersTab: React.FC<AdminVouchersTabProps> = ({
             />
           </div>
 
-          <div className="sm:col-span-2">
+          <div className={mode === 'csv' ? 'sm:col-span-1 lg:col-span-2' : 'sm:col-span-2'}>
             <label className="block text-[11px] font-mono uppercase tracking-wider text-brand-muted font-bold mb-1">
               Internal Note (Optional)
             </label>
@@ -367,10 +748,26 @@ export const AdminVouchersTab: React.FC<AdminVouchersTabProps> = ({
               type="text"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="e.g. Flyer campaign / Customer goodwill"
+              placeholder="e.g. Flyer campaign €5/€35 or €10/€70"
               className="w-full border border-brand-dark/20 px-3 py-2 text-xs focus:outline-none focus:border-brand-accent"
             />
           </div>
+
+          {mode === 'csv' && (
+            <div>
+              <label className="block text-[11px] font-mono uppercase tracking-wider text-brand-muted font-bold mb-1">
+                Duplicate Codes
+              </label>
+              <select
+                value={duplicateMode}
+                onChange={(e) => setDuplicateMode(e.target.value as 'skip' | 'error')}
+                className="w-full border border-brand-dark/20 px-3 py-2 text-xs font-mono bg-white focus:outline-none focus:border-brand-accent"
+              >
+                <option value="skip">Skip existing codes</option>
+                <option value="error">Reject if any exist</option>
+              </select>
+            </div>
+          )}
 
           <div className="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center justify-between gap-3 pt-1">
             <label className="inline-flex items-center gap-2 text-xs font-mono text-brand-dark cursor-pointer">
@@ -388,11 +785,60 @@ export const AdminVouchersTab: React.FC<AdminVouchersTabProps> = ({
               disabled={submitting}
               className="bg-brand-accent hover:bg-brand-dark text-white px-5 py-2 text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-2 transition-colors disabled:opacity-50"
             >
-              {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
-              <span>{mode === 'bulk' ? `Generate ${count} Vouchers` : 'Create Voucher'}</span>
+              {submitting ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : mode === 'csv' ? (
+                <Upload className="w-3.5 h-3.5" />
+              ) : (
+                <Plus className="w-3.5 h-3.5" />
+              )}
+              <span>
+                {mode === 'csv'
+                  ? `Upload & Import${csvPreview.lineCount > 0 ? ` (${csvPreview.lineCount})` : ''}`
+                  : mode === 'bulk'
+                    ? `Generate ${count} Vouchers`
+                    : 'Create Voucher'}
+              </span>
             </button>
           </div>
         </form>
+
+        {csvResult && (
+          <div className="bg-emerald-50 border border-emerald-200 p-3 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-mono font-bold text-emerald-900 flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4" />
+                <span>{csvResult.message}</span>
+              </span>
+              {csvResult.insertedCodesPreview.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => handleCopy(csvResult.insertedCodesPreview.join('\n'))}
+                  className="text-[11px] font-mono font-bold uppercase px-2.5 py-1 bg-white border border-emerald-300 text-emerald-900 hover:bg-emerald-100 flex items-center gap-1"
+                >
+                  <Copy className="w-3 h-3" />
+                  <span>Copy Preview</span>
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-3 text-[11px] font-mono text-emerald-950">
+              <span>Inserted: <strong>{csvResult.insertedCount}</strong></span>
+              <span>Skipped Duplicates: <strong>{csvResult.skippedDuplicates}</strong></span>
+              <span>Invalid Rows: <strong>{csvResult.invalidCount}</strong></span>
+            </div>
+            {csvResult.invalidRows.length > 0 && (
+              <div className="bg-amber-50 border border-amber-200 p-2 text-[11px] font-mono text-amber-900 space-y-1 max-h-28 overflow-y-auto">
+                <div className="font-bold flex items-center gap-1">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>Invalid rows (skipped):</span>
+                </div>
+                {csvResult.invalidRows.map((inv, idx) => (
+                  <div key={idx}>Row {inv.row} ({inv.code || 'empty'}): {inv.reason}</div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {lastCreatedCodes.length > 0 && (
           <div className="bg-emerald-50 border border-emerald-200 p-3 space-y-2">
@@ -506,11 +952,26 @@ export const AdminVouchersTab: React.FC<AdminVouchersTabProps> = ({
                       {v.note && <p className="text-[11px] text-brand-muted mt-0.5">{v.note}</p>}
                     </td>
                     <td className="p-3 font-mono">
-                      <span className="font-bold text-brand-dark">
-                        {v.discountType === 'fixed' ? `€${v.discountValue.toFixed(2)}` : `${v.discountValue}%`}
-                      </span>
-                      {v.minSubtotal > 0 && (
-                        <span className="block text-[11px] text-brand-muted">Min €{v.minSubtotal.toFixed(2)}</span>
+                      {v.discountTiers && v.discountTiers.length > 0 ? (
+                        <div className="space-y-0.5">
+                          <span className="inline-block text-[10px] font-bold uppercase px-1.5 py-0.2 bg-brand-accent/10 text-brand-accent border border-brand-accent/20">
+                            Tiered
+                          </span>
+                          {v.discountTiers.map((t, idx) => (
+                            <span key={idx} className="block text-[11px] text-brand-dark font-bold">
+                              {t.discountType === 'fixed' ? `€${t.discountValue.toFixed(2)}` : `${t.discountValue}%`} off €{t.minSubtotal.toFixed(0)}+
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <>
+                          <span className="font-bold text-brand-dark">
+                            {v.discountType === 'fixed' ? `€${v.discountValue.toFixed(2)}` : `${v.discountValue}%`}
+                          </span>
+                          {v.minSubtotal > 0 && (
+                            <span className="block text-[11px] text-brand-muted">Min €{v.minSubtotal.toFixed(2)}</span>
+                          )}
+                        </>
                       )}
                     </td>
                     <td className="p-3 font-mono text-[11px]">

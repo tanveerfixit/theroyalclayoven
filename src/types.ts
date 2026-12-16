@@ -123,12 +123,19 @@ export interface DeliveryZone {
   isActive: boolean;
 }
 
+export interface DiscountTier {
+  minSubtotal: number;
+  discountType: 'percent' | 'fixed';
+  discountValue: number;
+}
+
 export interface Voucher {
   id: number;
   code: string;
   discountType: 'percent' | 'fixed';
   discountValue: number;
   minSubtotal: number;
+  discountTiers?: DiscountTier[] | null;
   isOneTime: boolean;
   isActive: boolean;
   expiresAt: string | null;
@@ -149,6 +156,7 @@ export interface Order {
   discountAmount?: number;
   discountType?: 'percent' | 'fixed';
   discountValue?: number;
+  discountTiers?: DiscountTier[];
   isOneTimeVoucher?: boolean;
   subtotal: number;
   total: number;

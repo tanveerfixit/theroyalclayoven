@@ -23,6 +23,7 @@ import {
   parseDeliveryZones
 } from '../utils/deliveryScheduler';
 import { compressImage } from '../utils/imageCompressor';
+import { computeVoucherDiscount } from '../utils/promoCodes';
 
 // Helper to get stored admin token
 const getAdminToken = (): string | null => localStorage.getItem('clay_oven_admin_token');
@@ -1831,7 +1832,15 @@ Beverages | Tea or Coffee`);
 
     let newDiscountAmount = 0;
     if (newSubtotal > 0 && (order.discountAmount || 0) > 0) {
-      if (order.discountType === 'percent' && order.discountValue != null) {
+      if (order.discountTiers && order.discountTiers.length > 0) {
+        const tiered = computeVoucherDiscount({
+          subtotal: newSubtotal,
+          discountType: order.discountType || 'fixed',
+          discountValue: order.discountValue || 0,
+          discountTiers: order.discountTiers,
+        });
+        newDiscountAmount = tiered.valid ? tiered.discountAmount : 0;
+      } else if (order.discountType === 'percent' && order.discountValue != null) {
         newDiscountAmount = Number(((newSubtotal * order.discountValue) / 100).toFixed(2));
       } else if (order.discountType === 'fixed' && order.discountValue != null) {
         newDiscountAmount = Number(Math.min(newSubtotal, order.discountValue).toFixed(2));

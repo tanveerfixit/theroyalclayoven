@@ -21,7 +21,8 @@ import {
   getDefaultDeliveryZones,
   parseDeliveryZones
 } from '../utils/deliveryScheduler';
-import { evaluatePromoCode } from '../utils/promoCodes';
+import { evaluatePromoCode, computeVoucherDiscount } from '../utils/promoCodes';
+import { DiscountTier } from '../types';
 import { userAuthHeaders } from '../utils/authHeaders';
 import { BottomSheetDialog } from './BottomSheetDialog';
 
@@ -183,6 +184,7 @@ export const OrderView: React.FC<OrderViewProps> = ({
     discountType: 'percent' | 'fixed';
     discountValue: number;
     minSubtotal: number;
+    discountTiers?: DiscountTier[] | null;
   } | null>(null);
   const [isValidatingPromo, setIsValidatingPromo] = React.useState(false);
   const [promoFeedback, setPromoFeedback] = React.useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -636,40 +638,58 @@ export const OrderView: React.FC<OrderViewProps> = ({
       return { valid: false, code: null, discountAmount: 0, discountPercent: 0, error: null };
     }
     if (appliedVoucher && appliedVoucher.code === appliedPromoCode) {
-      if (subtotal < appliedVoucher.minSubtotal) {
+      const computed = computeVoucherDiscount({
+        subtotal,
+        discountType: appliedVoucher.discountType,
+        discountValue: appliedVoucher.discountValue,
+        minSubtotal: appliedVoucher.minSubtotal,
+        discountTiers: appliedVoucher.discountTiers,
+      });
+      if (!computed.valid) {
         return {
           valid: false,
           code: null,
           discountAmount: 0,
           discountPercent: 0,
-          error: `Minimum menu subtotal of €${appliedVoucher.minSubtotal.toFixed(2)} is required for voucher ${appliedVoucher.code} (current: €${subtotal.toFixed(2)}).`,
+          nextTier: null as DiscountTier | null,
+          error: `Minimum menu subtotal of €${computed.minSubtotal.toFixed(2)} is required for voucher ${appliedVoucher.code} (current: €${subtotal.toFixed(2)}).`,
         };
       }
-      const computedDiscount =
-        appliedVoucher.discountType === 'fixed'
-          ? Number(Math.min(subtotal, appliedVoucher.discountValue).toFixed(2))
-          : Number(((subtotal * appliedVoucher.discountValue) / 100).toFixed(2));
+      const activeTier = computed.activeTier;
       return {
         valid: true,
         code: appliedVoucher.code,
-        discountAmount: computedDiscount,
-        discountPercent: appliedVoucher.discountType === 'percent' ? appliedVoucher.discountValue : 0,
+        discountAmount: computed.discountAmount,
+        discountPercent: activeTier?.discountType === 'percent' ? activeTier.discountValue : 0,
+        nextTier: computed.nextTier || null,
         error: null,
       };
     }
-    return evaluatePromoCode(appliedPromoCode, subtotal);
+    return { ...evaluatePromoCode(appliedPromoCode, subtotal), nextTier: null as DiscountTier | null };
   }, [appliedPromoCode, appliedVoucher, subtotal]);
   const discountAmount = activePromo.valid ? activePromo.discountAmount : 0;
   const total = Math.max(0, subtotal - discountAmount) + packagingFee + deliveryCharges;
 
-  // Automatically revoke applied promo code if cart subtotal drops below the minimum
+  // Automatically revoke applied promo code if cart subtotal drops below the minimum,
+  // or refresh feedback when a tiered voucher switches tiers.
   React.useEffect(() => {
-    if (appliedPromoCode && !activePromo.valid && activePromo.error) {
+    if (!appliedPromoCode) return;
+    if (!activePromo.valid && activePromo.error) {
       setAppliedPromoCode(null);
       setAppliedVoucher(null);
       setPromoFeedback({ type: 'error', text: activePromo.error });
+      return;
     }
-  }, [appliedPromoCode, activePromo]);
+    if (activePromo.valid && appliedVoucher?.discountTiers && appliedVoucher.discountTiers.length > 0) {
+      const nextHint = activePromo.nextTier
+        ? ` Add €${Math.max(0, activePromo.nextTier.minSubtotal - subtotal).toFixed(2)} more for €${activePromo.nextTier.discountValue.toFixed(2)} off (€${activePromo.nextTier.minSubtotal.toFixed(0)}+).`
+        : '';
+      setPromoFeedback({
+        type: 'success',
+        text: `${appliedVoucher.code} applied! (-€${activePromo.discountAmount.toFixed(2)}).${nextHint}`,
+      });
+    }
+  }, [appliedPromoCode, activePromo, appliedVoucher, subtotal]);
 
   const handleApplyPromoCode = async () => {
     const trimmed = promoInput.trim().toUpperCase();
@@ -700,15 +720,19 @@ export const OrderView: React.FC<OrderViewProps> = ({
         discountType: data.discountType === 'fixed' ? 'fixed' : 'percent',
         discountValue: Number(data.discountValue) || 0,
         minSubtotal: Number(data.minSubtotal) || 0,
+        discountTiers: Array.isArray(data.discountTiers) ? data.discountTiers : null,
       });
       setPromoInput(data.code || trimmed);
       const discountDesc =
         data.discountType === 'fixed'
           ? `€${Number(data.discountValue).toFixed(2)} off`
           : `${data.discountValue}% off`;
+      const nextHint = data.nextTier
+        ? ` Add €${Math.max(0, Number(data.nextTier.minSubtotal) - subtotal).toFixed(2)} more for €${Number(data.nextTier.discountValue).toFixed(2)} off (€${Number(data.nextTier.minSubtotal).toFixed(0)}+).`
+        : '';
       setPromoFeedback({
         type: 'success',
-        text: `${data.code} applied! ${discountDesc} (-€${Number(data.discountAmount).toFixed(2)}).`,
+        text: `${data.code} applied! ${discountDesc} (-€${Number(data.discountAmount).toFixed(2)}).${nextHint}`,
       });
     } catch {
       // Fallback to local static promo code evaluation if network is unavailable

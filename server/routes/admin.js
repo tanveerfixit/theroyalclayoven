@@ -12,6 +12,8 @@ import {
   setNotifEmailsCache, notifEmailsCache, notifEmailsCacheTime, NOTIF_EMAILS_CACHE_TTL,
   invalidateMenuCache, clearSettingsCache, imageSettingsCache
 } from '../cache/index.js';
+import { PROMO_CODES, normalizeDiscountTiers } from '../../src/utils/promoCodes.js';
+import { prepareCsvVouchers, parseExpiryDate } from '../utils/csvVouchers.js';
 
 const router = express.Router();
 const adminOtpFailedAttempts = new Map();
@@ -158,7 +160,7 @@ router.get('/api/admin/orders', requireAdmin, async (req, res) => {
     }
 
     const [rows] = await pool.query(
-      `SELECT o.*, v.discount_type AS voucher_discount_type, v.discount_value AS voucher_discount_value, v.is_one_time AS voucher_is_one_time
+      `SELECT o.*, v.discount_type AS voucher_discount_type, v.discount_value AS voucher_discount_value, v.discount_tiers AS voucher_discount_tiers, v.is_one_time AS voucher_is_one_time
        FROM orders o
        LEFT JOIN vouchers v ON o.discountCode = v.code
        ORDER BY o.createdAt DESC LIMIT 150`
@@ -183,6 +185,7 @@ router.get('/api/admin/orders', requireAdmin, async (req, res) => {
         discountValue: order.voucher_discount_value != null
           ? parseFloat(order.voucher_discount_value)
           : (order.discountCode === '10CLAYOVEN' ? 10 : undefined),
+        discountTiers: normalizeDiscountTiers(order.voucher_discount_tiers) || undefined,
         isOneTimeVoucher: order.voucher_is_one_time != null ? Boolean(order.voucher_is_one_time) : undefined,
         subtotal: parseFloat(order.subtotal),
         total: parseFloat(order.total),
@@ -1038,7 +1041,7 @@ router.get('/api/admin/vouchers', requireAdmin, async (req, res) => {
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
     const [rows] = await pool.query(
-      `SELECT id, code, discount_type, discount_value, min_subtotal, is_one_time, is_active, expires_at, note, used_at, used_by_email, used_order_id, created_at
+      `SELECT id, code, discount_type, discount_value, min_subtotal, discount_tiers, is_one_time, is_active, expires_at, note, used_at, used_by_email, used_order_id, created_at
        FROM vouchers
        ${whereClause}
        ORDER BY created_at DESC, id DESC`,
@@ -1051,6 +1054,7 @@ router.get('/api/admin/vouchers', requireAdmin, async (req, res) => {
       discountType: v.discount_type,
       discountValue: parseFloat(v.discount_value),
       minSubtotal: parseFloat(v.min_subtotal),
+      discountTiers: normalizeDiscountTiers(v.discount_tiers),
       isOneTime: Boolean(v.is_one_time),
       isActive: Boolean(v.is_active),
       expiresAt: v.expires_at ? new Date(v.expires_at).toISOString() : null,
@@ -1075,36 +1079,35 @@ router.post('/api/admin/vouchers', requireAdmin, async (req, res) => {
     discountType = 'percent',
     discountValue,
     minSubtotal = 0,
+    discountTiers = null,
     isOneTime = true,
     expiresAt = null,
     note = null,
     count = 1,
   } = req.body || {};
 
-  const numericValue = parseFloat(discountValue);
-  const numericMinSubtotal = Math.max(0, parseFloat(minSubtotal) || 0);
+  const normalizedTiers = normalizeDiscountTiers(discountTiers);
+  const resolvedDiscountType = normalizedTiers ? normalizedTiers[0].discountType : discountType;
+  const numericValue = normalizedTiers ? normalizedTiers[0].discountValue : parseFloat(discountValue);
+  const numericMinSubtotal = normalizedTiers ? normalizedTiers[0].minSubtotal : Math.max(0, parseFloat(minSubtotal) || 0);
+  const discountTiersJson = normalizedTiers ? JSON.stringify(normalizedTiers) : null;
   const batchCount = Math.min(100, Math.max(1, parseInt(count, 10) || 1));
 
-  if (!['percent', 'fixed'].includes(discountType)) {
+  if (!['percent', 'fixed'].includes(resolvedDiscountType)) {
     return res.status(400).json({ error: 'discountType must be "percent" or "fixed"' });
   }
   if (!Number.isFinite(numericValue) || numericValue <= 0) {
     return res.status(400).json({ error: 'discountValue must be a positive number' });
   }
-  if (discountType === 'percent' && numericValue > 100) {
+  if (resolvedDiscountType === 'percent' && numericValue > 100) {
     return res.status(400).json({ error: 'Percentage discount cannot exceed 100%' });
   }
 
-  let parsedExpiry = null;
-  if (expiresAt && String(expiresAt).trim() !== '') {
-    const raw = String(expiresAt).trim();
-    const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? `${raw} 23:59:59` : raw;
-    const d = new Date(dateStr);
-    if (Number.isNaN(d.getTime())) {
-      return res.status(400).json({ error: 'Invalid expiry date' });
-    }
-    parsedExpiry = d;
+  const expiryParsed = parseExpiryDate(expiresAt);
+  if (!expiryParsed.valid) {
+    return res.status(400).json({ error: 'Invalid expiry date' });
   }
+  const parsedExpiry = expiryParsed.date;
 
   try {
     const createdCodes = [];
@@ -1116,11 +1119,14 @@ router.post('/api/admin/vouchers', requireAdmin, async (req, res) => {
       if (!/^[A-Z0-9_-]{3,50}$/.test(normalizedCode)) {
         return res.status(400).json({ error: 'Voucher code must be 3-50 characters (letters, numbers, - or _)' });
       }
+      if (PROMO_CODES[normalizedCode]) {
+        return res.status(409).json({ error: `Code "${normalizedCode}" is reserved as a built-in promo code.` });
+      }
 
       await pool.query(
-        `INSERT INTO vouchers (code, discount_type, discount_value, min_subtotal, is_one_time, is_active, expires_at, note)
-         VALUES (?, ?, ?, ?, ?, 1, ?, ?)`,
-        [normalizedCode, discountType, numericValue, numericMinSubtotal, isOneTime ? 1 : 0, parsedExpiry, note ? String(note).trim() : null]
+        `INSERT INTO vouchers (code, discount_type, discount_value, min_subtotal, discount_tiers, is_one_time, is_active, expires_at, note)
+         VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+        [normalizedCode, resolvedDiscountType, numericValue, numericMinSubtotal, discountTiersJson, isOneTime ? 1 : 0, parsedExpiry, note ? String(note).trim() : null]
       );
       createdCodes.push(normalizedCode);
     } else {
@@ -1128,11 +1134,12 @@ router.post('/api/admin/vouchers', requireAdmin, async (req, res) => {
       while (createdCodes.length < batchCount && attempts < batchCount * 5) {
         attempts++;
         const candidate = generateRandomVoucherCode(prefix);
+        if (PROMO_CODES[candidate]) continue;
         try {
           await pool.query(
-            `INSERT INTO vouchers (code, discount_type, discount_value, min_subtotal, is_one_time, is_active, expires_at, note)
-             VALUES (?, ?, ?, ?, ?, 1, ?, ?)`,
-            [candidate, discountType, numericValue, numericMinSubtotal, isOneTime ? 1 : 0, parsedExpiry, note ? String(note).trim() : null]
+            `INSERT INTO vouchers (code, discount_type, discount_value, min_subtotal, discount_tiers, is_one_time, is_active, expires_at, note)
+             VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+            [candidate, resolvedDiscountType, numericValue, numericMinSubtotal, discountTiersJson, isOneTime ? 1 : 0, parsedExpiry, note ? String(note).trim() : null]
           );
           createdCodes.push(candidate);
         } catch (err) {
@@ -1155,6 +1162,126 @@ router.post('/api/admin/vouchers', requireAdmin, async (req, res) => {
     }
     console.error('Error creating voucher:', error);
     res.status(500).json({ error: 'Failed to create voucher' });
+  }
+});
+
+router.post('/api/admin/vouchers/import-csv', requireAdmin, async (req, res) => {
+  const {
+    csvText,
+    discountType = 'fixed',
+    discountValue = 5,
+    minSubtotal = 35,
+    discountTiers = null,
+    isOneTime = true,
+    expiresAt = null,
+    note = null,
+    duplicateMode = 'skip',
+  } = req.body || {};
+
+  if (!csvText || String(csvText).trim() === '') {
+    return res.status(400).json({ error: 'Please provide CSV content to import.' });
+  }
+
+  const prepared = prepareCsvVouchers(csvText, {
+    discountType,
+    discountValue,
+    minSubtotal,
+    discountTiers,
+    isOneTime,
+    expiresAt,
+    note,
+  });
+
+  if (prepared.error) {
+    return res.status(400).json({ error: prepared.error });
+  }
+
+  if (prepared.validRecords.length === 0) {
+    return res.status(400).json({
+      error: 'No valid voucher codes found in CSV.',
+      invalidRows: prepared.invalidRows.slice(0, 25),
+    });
+  }
+
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+
+    // Check which codes already exist in the database (chunked to stay well under placeholder limits)
+    const existingSet = new Set();
+    const allCodes = prepared.validRecords.map((r) => r.code);
+    for (let i = 0; i < allCodes.length; i += 500) {
+      const chunk = allCodes.slice(i, i + 500);
+      const placeholders = chunk.map(() => '?').join(',');
+      const [existingRows] = await connection.query(
+        `SELECT code FROM vouchers WHERE code IN (${placeholders})`,
+        chunk
+      );
+      for (const row of existingRows) {
+        existingSet.add(row.code);
+      }
+    }
+
+    if (duplicateMode === 'error' && existingSet.size > 0) {
+      await connection.rollback();
+      const sample = Array.from(existingSet).slice(0, 10).join(', ');
+      return res.status(409).json({
+        error: `${existingSet.size} voucher code(s) already exist (e.g. ${sample}).`,
+        existingCount: existingSet.size,
+      });
+    }
+
+    const toInsert = prepared.validRecords.filter((r) => !existingSet.has(r.code));
+    const skippedExisting = prepared.validRecords.length - toInsert.length;
+
+    for (let i = 0; i < toInsert.length; i += 200) {
+      const chunk = toInsert.slice(i, i + 200);
+      const valuesSql = chunk.map(() => '(?, ?, ?, ?, ?, ?, 1, ?, ?)').join(', ');
+      const params = [];
+      for (const r of chunk) {
+        params.push(
+          r.code,
+          r.discountType,
+          r.discountValue,
+          r.minSubtotal,
+          r.discountTiersJson,
+          r.isOneTime,
+          r.expiresAt,
+          r.note
+        );
+      }
+      await connection.query(
+        `INSERT INTO vouchers (code, discount_type, discount_value, min_subtotal, discount_tiers, is_one_time, is_active, expires_at, note)
+         VALUES ${valuesSql}`,
+        params
+      );
+    }
+
+    await connection.commit();
+
+    const skippedDuplicates = skippedExisting + prepared.inFileDuplicates;
+    return res.status(201).json({
+      success: true,
+      totalRows: prepared.totalRows,
+      insertedCount: toInsert.length,
+      skippedDuplicates,
+      skippedExisting,
+      inFileDuplicates: prepared.inFileDuplicates,
+      invalidCount: prepared.invalidRows.length,
+      invalidRows: prepared.invalidRows.slice(0, 25),
+      insertedCodesPreview: toInsert.slice(0, 100).map((r) => r.code),
+      message: `Imported ${toInsert.length} voucher${toInsert.length === 1 ? '' : 's'}${skippedDuplicates > 0 ? ` (${skippedDuplicates} duplicate${skippedDuplicates === 1 ? '' : 's'} skipped)` : ''}${prepared.invalidRows.length > 0 ? ` (${prepared.invalidRows.length} invalid row${prepared.invalidRows.length === 1 ? '' : 's'})` : ''}.`,
+    });
+  } catch (error) {
+    try {
+      await connection.rollback();
+    } catch {
+      // ignore rollback errors
+    }
+    console.error('Error importing CSV vouchers:', error);
+    return res.status(500).json({ error: 'Failed to import CSV vouchers' });
+  } finally {
+    connection.release();
   }
 });
 
