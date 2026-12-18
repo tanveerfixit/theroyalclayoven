@@ -7,7 +7,7 @@ import React from 'react';
 import { ChefHat, ShoppingBag, Calendar, Phone, Clock, MapPin, ArrowRight, ShieldCheck, Heart, Sparkles, X, Check, CheckCircle, Utensils, User, Mail } from 'lucide-react';
 import { MENU_ITEMS } from '../data/menu';
 import { BottomSheetDialog } from './BottomSheetDialog';
-import { TAB_TO_PATH } from '../utils/seoMeta';
+import { TAB_TO_PATH, CHRISTMAS_HOURS, HOME_FAQS, SOCIAL_LINKS } from '../utils/seoMeta';
 
 interface HomeViewProps {
   setCurrentTab: (tab: string) => void;
@@ -203,9 +203,9 @@ Gajar Ka Halwa | Traditional sweet carrot dessert.`);
           const data = await res.json();
           setBusinessInfo({
             business_name: data.business_name || 'THE ROYAL CLAY OVEN',
-            address: data.address || 'Ballycasey Craft And Design Center, Shannon, County Clare V14 AW71',
-            maps_url: data.maps_url || 'https://maps.google.com/?q=The+Royal+Clay+Oven+Ballycasey+Craft+And+Design+Center+Shannon+County+Clare+V14+AW71',
-            phone: data.phone || '086 020 3720',
+            address: data.address || 'Ballycasey Craft and Design Centre, Shannon, County Clare V14 AW71',
+            maps_url: data.maps_url || 'https://maps.google.com/?q=The+Royal+Clay+Oven+Ballycasey+Craft+And+Design+Centre+Shannon+County+Clare+V14+AW71',
+            phone: data.phone || '061 703 513',
             mobile: data.mobile || '089 489 9950',
             whatsapp: data.whatsapp || '089 489 9950',
             email: data.email || 'sales@clayoven.ie'
@@ -1020,6 +1020,17 @@ Gajar Ka Halwa | Traditional sweet carrot dessert.`);
                   <span className="font-semibold text-brand-accent">SUNDAY</span>
                   <span className="text-brand-dark font-bold">{weeklyTimings.sunday}</span>
                 </div>
+                <div className="mt-3 p-3 bg-emerald-50/70 border border-emerald-700/20 rounded-lg space-y-1.5">
+                  <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-800 block">
+                    Christmas Hours (25–27 Dec)
+                  </span>
+                  {CHRISTMAS_HOURS.map((item) => (
+                    <div key={item.label} className="flex justify-between text-xs font-mono text-brand-dark">
+                      <span className="text-brand-muted">{item.label}</span>
+                      <span className="font-bold">{item.time}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
 
@@ -1051,6 +1062,113 @@ Gajar Ka Halwa | Traditional sweet carrot dessert.`);
             </a>
           </div>
 
+        </div>
+      </section>
+
+      {/* Local Delivery Coverage & Google Reviews Section */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 sm:mt-16" aria-labelledby="local-delivery-heading">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-7 bg-white rounded-2xl border border-brand-dark/[0.08] p-6 sm:p-8 space-y-4 shadow-[0_2px_10px_rgba(44,38,33,0.04)]">
+            <span className="font-mono text-xs tracking-widest text-brand-accent uppercase font-bold block">
+              LOCAL DELIVERY &amp; COLLECTION
+            </span>
+            <h2 id="local-delivery-heading" className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-brand-dark">
+              Serving Shannon, Shannon Airport &amp; County Clare
+            </h2>
+            <p className="text-sm sm:text-base text-brand-muted leading-relaxed">
+              Located at Ballycasey Craft and Design Centre just 5 minutes from <strong>Shannon Airport</strong> and the N19/M18 corridor between Ennis and Limerick, we offer hot takeaway collection and local delivery across <strong>Shannon Town</strong> (Ballycasey, Drumgeely, Tullyvarraga, Smithstown), <strong>Bunratty</strong>, <strong>Newmarket-on-Fergus</strong>, <strong>Sixmilebridge</strong>, and <strong>Cratloe</strong>.
+            </p>
+            <div className="flex flex-wrap gap-3 pt-1">
+              <a
+                href={TAB_TO_PATH.takeaway}
+                onClick={(e) => handleSpaNavClick(e, 'takeaway')}
+                className="inline-flex items-center gap-2 bg-brand-dark hover:bg-brand-accent text-white text-xs font-bold uppercase tracking-wider px-5 py-2.5 rounded-full transition-colors"
+              >
+                <span>Order Online</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </a>
+              <a
+                href={businessInfo.maps_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 bg-brand-beige hover:bg-brand-dark/10 text-brand-dark text-xs font-bold uppercase tracking-wider px-5 py-2.5 rounded-full border border-brand-dark/10 transition-colors"
+              >
+                <MapPin className="w-3.5 h-3.5 text-brand-accent" />
+                <span>Directions on Google Maps</span>
+              </a>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 bg-white rounded-2xl border border-brand-dark/[0.08] p-6 sm:p-8 space-y-4 flex flex-col justify-between shadow-[0_2px_10px_rgba(44,38,33,0.04)]">
+            <div className="space-y-3">
+              <span className="font-mono text-xs tracking-widest text-brand-accent uppercase font-bold block">
+                DINE-IN &amp; REVIEWS
+              </span>
+              <h3 className="font-serif text-xl sm:text-2xl font-bold text-brand-dark">
+                Visit Us or Order Direct
+              </h3>
+              <p className="text-sm text-brand-muted leading-relaxed">
+                Enjoy 100% Halal charcoal-grilled dishes in our family-friendly dining room or order directly online for fast collection and local delivery without third-party markups.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-4 pt-2">
+              <a
+                href={businessInfo.maps_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-wider text-brand-accent hover:text-brand-dark transition-colors"
+              >
+                <span>Read Our Google Reviews</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </a>
+              <a
+                href={SOCIAL_LINKS.instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs font-mono font-bold uppercase tracking-wider text-brand-dark hover:text-brand-accent transition-colors"
+              >
+                Instagram
+              </a>
+              <a
+                href={SOCIAL_LINKS.facebook}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs font-mono font-bold uppercase tracking-wider text-brand-dark hover:text-brand-accent transition-colors"
+              >
+                Facebook
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Visible Frequently Asked Questions (Matches FAQPage JSON-LD) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 sm:mt-16" aria-labelledby="home-faq-heading">
+        <div className="bg-white rounded-2xl border border-brand-dark/[0.08] p-6 sm:p-10 space-y-6 shadow-[0_2px_10px_rgba(44,38,33,0.04)]">
+          <div className="space-y-2">
+            <span className="font-mono text-xs tracking-widest text-brand-accent uppercase font-bold block">
+              FREQUENTLY ASKED QUESTIONS
+            </span>
+            <h2 id="home-faq-heading" className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-brand-dark">
+              Halal, Allergens, Hours &amp; Delivery Info
+            </h2>
+          </div>
+
+          <div className="divide-y divide-brand-dark/10">
+            {HOME_FAQS.map((faq) => (
+              <details key={faq.question} className="group py-4">
+                <summary className="list-none flex items-center gap-3 cursor-pointer text-sm sm:text-base font-semibold text-brand-dark hover:text-brand-accent transition-colors [&::-webkit-details-marker]:hidden">
+                  <span aria-hidden="true" className="text-brand-accent font-mono text-sm transition-transform duration-200 group-open:rotate-90 shrink-0">
+                    &#9656;
+                  </span>
+                  <span>{faq.question}</span>
+                </summary>
+                <p className="mt-2.5 pl-6 text-sm text-brand-muted leading-relaxed">
+                  {faq.answer}
+                </p>
+              </details>
+            ))}
+          </div>
         </div>
       </section>
 

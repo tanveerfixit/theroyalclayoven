@@ -30,13 +30,13 @@ const NOINDEX_ROBOTS = 'noindex, nofollow';
 export const ROUTE_META = {
   '/': {
     tab: 'home',
-    title: 'The Royal Clay Oven | Pakistani Restaurant & Takeaway in Shannon, Co. Clare',
+    title: 'The Royal Clay Oven | Halal Pakistani Restaurant, Shannon',
     description:
-      'The Royal Clay Oven in Shannon, Co. Clare offers authentic 100% Halal Pakistani cuisine, charcoal tandoori curries, fresh clay-oven naans, flame-grilled kebabs, gourmet burgers, and pizzas. Order online or book a table.',
+      'Halal Pakistani restaurant & takeaway in Shannon, Co. Clare. Charcoal tandoori curries, clay-oven naan, kebabs & burgers. Order online or book a table.',
     canonical: `${SITE_ORIGIN}/`,
-    ogTitle: 'The Royal Clay Oven | Pakistani Restaurant & Takeaway in Shannon, Co. Clare',
+    ogTitle: 'The Royal Clay Oven | Halal Pakistani Restaurant, Shannon',
     ogDescription:
-      'Authentic 100% Halal Pakistani tandoori dishes, flame-grilled kebabs, gourmet burgers & pizzas in Shannon, County Clare. Order online or book a table.',
+      'Halal Pakistani restaurant & takeaway in Shannon, Co. Clare. Charcoal tandoori curries, kebabs & naan—order online or book a table.',
     ogUrl: `${SITE_ORIGIN}/`,
     robots: INDEX_ROBOTS,
     noindex: false,
@@ -44,13 +44,13 @@ export const ROUTE_META = {
   },
   '/menu': {
     tab: 'menu',
-    title: 'Our Menu | The Royal Clay Oven — Halal Pakistani Food in Shannon, Co. Clare',
+    title: 'Our Menu | The Royal Clay Oven, Shannon Co. Clare',
     description:
-      'Explore the full menu at The Royal Clay Oven in Shannon, Co. Clare. 100% Halal Pakistani curries, charcoal tandoori specials, biryanis, kebabs, burgers, pizzas, sides, and allergen details with live EUR prices.',
+      'Explore our 100% Halal Pakistani menu in Shannon: charcoal tandoori curries, clay-oven naans, biryanis, kebabs, burgers & pizzas with allergen info.',
     canonical: `${SITE_ORIGIN}/menu`,
-    ogTitle: 'Our Menu | The Royal Clay Oven Shannon, Co. Clare',
+    ogTitle: 'Our Menu | The Royal Clay Oven, Shannon Co. Clare',
     ogDescription:
-      'Browse authentic 100% Halal Pakistani curries, clay-oven naans, biryanis, kebabs, burgers, and pizzas with prices and allergen info.',
+      'Browse 100% Halal Pakistani curries, clay-oven naans, biryanis, kebabs, burgers, and pizzas with EUR prices and allergen info.',
     ogUrl: `${SITE_ORIGIN}/menu`,
     robots: INDEX_ROBOTS,
     noindex: false,
@@ -58,13 +58,13 @@ export const ROUTE_META = {
   },
   '/takeaway': {
     tab: 'takeaway',
-    title: 'Order Online & Takeaway | The Royal Clay Oven Shannon, Co. Clare',
+    title: 'Order Takeaway & Delivery | The Royal Clay Oven Shannon',
     description:
-      'Order 100% Halal Pakistani takeaway for collection or local delivery across Shannon, Shannon Airport, Newmarket-on-Fergus, Bunratty, Sixmilebridge, and Cratloe.',
+      'Order 100% Halal Pakistani takeaway for collection or delivery across Shannon, Shannon Airport, Bunratty, Newmarket-on-Fergus, Sixmilebridge & Cratloe.',
     canonical: `${SITE_ORIGIN}/takeaway`,
-    ogTitle: 'Order Online & Takeaway | The Royal Clay Oven Shannon',
+    ogTitle: 'Order Takeaway & Delivery | The Royal Clay Oven Shannon',
     ogDescription:
-      'Order fresh 100% Halal Pakistani curries, kebabs, burgers, and pizzas online for takeaway collection or delivery in Shannon & Co. Clare.',
+      'Order fresh 100% Halal Pakistani curries, kebabs, burgers, and pizzas online for collection or delivery in Shannon & Co. Clare.',
     ogUrl: `${SITE_ORIGIN}/takeaway`,
     robots: INDEX_ROBOTS,
     noindex: false,
@@ -72,9 +72,9 @@ export const ROUTE_META = {
   },
   '/booking': {
     tab: 'booking',
-    title: 'Book a Table & Catering | The Royal Clay Oven Shannon, Co. Clare',
+    title: 'Book a Table & Catering | The Royal Clay Oven Shannon',
     description:
-      'Reserve your dining table or inquire about private hall events and Pakistani catering up to 50 guests at The Royal Clay Oven, Ballycasey Craft & Design Centre, Shannon.',
+      'Reserve a table or inquire about private hall events and catering up to 50 guests at The Royal Clay Oven, Ballycasey Craft & Design Centre, Shannon.',
     canonical: `${SITE_ORIGIN}/booking`,
     ogTitle: 'Book a Table & Catering | The Royal Clay Oven Shannon',
     ogDescription:
@@ -135,6 +135,44 @@ export const NOT_FOUND_META = {
   noindex: true,
   is404: true,
 };
+
+export const SOCIAL_LINKS = {
+  facebook: 'https://www.facebook.com/theroyalclayoven/',
+  instagram: 'https://www.instagram.com/theroyalclayoven/',
+};
+
+export const CHRISTMAS_HOURS = [
+  { label: 'Fri 25 & Sat 26 Dec', time: '12:00 PM - 9:00 PM' },
+  { label: 'Sun 27 Dec', time: '1:00 PM - 5:00 PM' },
+];
+
+export const HOME_FAQS = [
+  {
+    question: 'Is all food and meat at The Royal Clay Oven 100% Halal?',
+    answer:
+      'Yes, all meat and poultry served at The Royal Clay Oven is 100% certified Halal, prepared fresh with authentic spices in traditional tandoor clay ovens.',
+  },
+  {
+    question: 'Where is The Royal Clay Oven located in Shannon?',
+    answer:
+      'The Royal Clay Oven is located at Ballycasey Craft and Design Centre, Shannon, County Clare, V14 AW71, just minutes from Shannon Airport and the N19/M18 motorway.',
+  },
+  {
+    question: 'What are the opening hours for The Royal Clay Oven?',
+    answer:
+      'We are open Monday to Friday from 4:00 PM to 9:00 PM, Saturday from 12:00 PM to 9:00 PM, and Sunday from 10:00 AM to 6:00 PM (kitchen closes 15 minutes prior). Christmas hours (25–27 Dec): Friday & Saturday 12:00 PM to 9:00 PM, Sunday 1:00 PM to 5:00 PM.',
+  },
+  {
+    question: 'Do you offer takeaway collection and local delivery in County Clare?',
+    answer:
+      'Yes, we offer fast online ordering for collection and local delivery across Shannon Town, Shannon Airport, Newmarket-on-Fergus, Bunratty, Sixmilebridge, and Cratloe along the Ennis/Limerick corridor.',
+  },
+  {
+    question: 'Do you have vegetarian and allergen-labelled options?',
+    answer:
+      'Yes, our menu features vegetarian dishes including Channa Masala, Falafel & Hummus, Onion Bhaji, Vegetable Burgers, and Margherita Pizzas, with full EU allergen details (1–14) clearly listed on every dish.',
+  },
+];
 
 export function normalizePathname(rawPathname) {
   const clean = String(rawPathname || '/').split('?')[0].split('#')[0];

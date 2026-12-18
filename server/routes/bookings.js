@@ -142,7 +142,7 @@ router.post('/api/bookings', orderLimiter, async (req, res) => {
           </p>
 
           <hr style="border: 0; border-top: 1px solid #eee; margin: 24px 0;" />
-          <p style="font-size: 12px; color: #999; text-align: center; margin: 0;">The Royal Clay Oven &bull; Ballycasey Craft And Design Center, Shannon, Co. Clare &bull; accounts@clayoven.ie</p>
+          <p style="font-size: 12px; color: #999; text-align: center; margin: 0;">The Royal Clay Oven &bull; Ballycasey Craft and Design Centre, Shannon, Co. Clare &bull; accounts@clayoven.ie</p>
         </div>
       `
     };
@@ -241,10 +241,10 @@ router.put('/api/bookings/:id/status', async (req, res) => {
                 <strong>★ Seating Notice:</strong> Seating allocation is subject to exact arrival timings. Tables are held for a maximum of 15 minutes past your scheduled reservation hour.
               </p>
 
-              <p style="font-size: 14px; line-height: 1.5; color: #333;">If you need to adjust your reservation details, feel free to contact us directly by replying to this email or calling our team at <a href="tel:061703636" style="color: #C85A32; font-weight: bold; text-decoration: none;">061 703 636</a> / <a href="tel:0894899950" style="color: #C85A32; font-weight: bold; text-decoration: none;">089 489 9950</a>.</p>
+              <p style="font-size: 14px; line-height: 1.5; color: #333;">If you need to adjust your reservation details, feel free to contact us directly by replying to this email or calling our team at <a href="tel:061703513" style="color: #C85A32; font-weight: bold; text-decoration: none;">061 703 513</a> / <a href="tel:0894899950" style="color: #C85A32; font-weight: bold; text-decoration: none;">089 489 9950</a>.</p>
               
               <hr style="border: 0; border-top: 1px solid #eee; margin: 24px 0;" />
-              <p style="font-size: 12px; color: #999; text-align: center; margin: 0;">The Royal Clay Oven &bull; Ballycasey Craft And Design Center, Shannon, Co. Clare &bull; accounts@clayoven.ie</p>
+              <p style="font-size: 12px; color: #999; text-align: center; margin: 0;">The Royal Clay Oven &bull; Ballycasey Craft and Design Centre, Shannon, Co. Clare &bull; accounts@clayoven.ie</p>
             </div>
           `
         };

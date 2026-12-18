@@ -4,9 +4,17 @@ Allow: /menu
 Allow: /takeaway
 Allow: /booking
 Allow: /llms.txt
+Disallow: /api/
+Disallow: /admin
+Disallow: /profile
+Disallow: /history
+Disallow: /checkout
 
 # AI Crawlers & LLM Agents
 User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
 Allow: /
 
 User-agent: ChatGPT-User
@@ -16,6 +24,12 @@ User-agent: PerplexityBot
 Allow: /
 
 User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Claude-User
 Allow: /
 
 User-agent: anthropic-ai

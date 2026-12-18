@@ -190,7 +190,12 @@ if (fs.existsSync(distPath)) {
   app.use(express.static(distPath, {
     index: false,
     maxAge: '1h',
-    etag: true
+    etag: true,
+    setHeaders: (res, filePath) => {
+      if (filePath.endsWith('.webmanifest')) {
+        res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+      }
+    }
   }));
   app.get('*', async (req, res) => {
     const rawPath = req.path || '/';

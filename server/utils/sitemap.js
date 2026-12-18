@@ -12,27 +12,19 @@ const STATE_PATH = path.join(__dirname, 'sitemapState.json');
 const SITEMAP_PAGES = [
   {
     route: '/',
-    changefreq: 'weekly',
-    priority: '1.0',
-    sourceFiles: ['src/components/HomeView.tsx', 'src/utils/seoMeta.js', 'server/ssr.js'],
+    sourceFiles: ['src/components/HomeView.tsx'],
   },
   {
     route: '/menu',
-    changefreq: 'weekly',
-    priority: '0.9',
-    sourceFiles: ['src/components/MenuView.tsx', 'src/data/menuData.js', 'src/utils/seoMeta.js', 'server/ssr.js'],
+    sourceFiles: ['src/components/MenuView.tsx', 'src/data/menuData.js'],
   },
   {
     route: '/takeaway',
-    changefreq: 'weekly',
-    priority: '0.8',
-    sourceFiles: ['src/components/OrderView.tsx', 'src/data/menuData.js', 'src/utils/seoMeta.js', 'server/ssr.js'],
+    sourceFiles: ['src/components/OrderView.tsx', 'src/data/menuData.js'],
   },
   {
     route: '/booking',
-    changefreq: 'monthly',
-    priority: '0.8',
-    sourceFiles: ['src/components/BookingView.tsx', 'src/utils/seoMeta.js', 'server/ssr.js'],
+    sourceFiles: ['src/components/BookingView.tsx'],
   },
 ];
 
@@ -81,7 +73,7 @@ function hashObject(val) {
 export function buildSitemapXml(lastmodMap) {
   const urls = SITEMAP_PAGES.map((p) => {
     const mod = lastmodMap[p.route] || '2026-12-16';
-    return `  <url>\n    <loc>${SITE_ORIGIN}${p.route}</loc>\n    <lastmod>${mod}</lastmod>\n    <changefreq>${p.changefreq}</changefreq>\n    <priority>${p.priority}</priority>\n  </url>`;
+    return `  <url>\n    <loc>${SITE_ORIGIN}${p.route}</loc>\n    <lastmod>${mod}</lastmod>\n  </url>`;
   }).join('\n');
 
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;

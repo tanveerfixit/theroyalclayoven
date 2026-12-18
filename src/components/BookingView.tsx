@@ -8,6 +8,7 @@ import { createPortal } from 'react-dom';
 import { Calendar, Users, Home, Compass, PhoneCall, HelpCircle, ShieldCheck, Mail, ArrowRight, Sparkles, X } from 'lucide-react';
 import { Reservation } from '../types';
 import { userAuthHeaders } from '../utils/authHeaders';
+import { getEffectiveTimingForDate, SPECIAL_HOLIDAY_HOURS } from '../utils/deliveryScheduler';
 
 interface BookingViewProps {
   businessInfo: {
@@ -52,7 +53,7 @@ The Royal Clay Oven`);
   const [showReservationsWarningModal, setShowReservationsWarningModal] = React.useState(false);
 
   const [businessInfo, setBusinessInfo] = React.useState({
-    phone: parentBusinessInfo.phone || '086 020 3720',
+    phone: parentBusinessInfo.phone || '061 703 513',
   });
 
   React.useEffect(() => {
@@ -125,14 +126,15 @@ The Royal Clay Oven`);
   const [diningArea, setDiningArea] = React.useState<'Indoor' | 'Outdoor Garden' | 'Private Hall (Up to 50)'>('Indoor');
   const [selectedTableId, setSelectedTableId] = React.useState<number | null>(null);
 
-  // Helper to resolve opening hours for a specific date
+  // Helper to resolve opening hours for a specific date (respecting Christmas special hours)
   const getOpeningHoursForDate = (dateStr: string): string => {
     if (!dateStr) return '4:00 PM - 9:00 PM';
     try {
-      const dateObj = new Date(dateStr);
+      const dateObj = new Date(`${dateStr.slice(0, 10)}T12:00:00`);
       const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
       const dayName = days[dateObj.getDay()];
-      return timingSettings[dayName] || getDefaultHours(dayName);
+      const regular = timingSettings[dayName] || getDefaultHours(dayName);
+      return getEffectiveTimingForDate(regular, dateStr);
     } catch (e) {
       return '4:00 PM - 9:00 PM';
     }
@@ -562,6 +564,11 @@ The Royal Clay Oven`);
                   onChange={(e) => setBookingDate(e.target.value)}
                   className="w-full border border-brand-dark/10 p-3 text-sm font-mono bg-brand-beige/10 outline-none focus:border-brand-dark"
                 />
+                {SPECIAL_HOLIDAY_HOURS[bookingDate] && (
+                  <span className="block text-[11px] font-mono font-semibold text-brand-accent pt-0.5">
+                    {SPECIAL_HOLIDAY_HOURS[bookingDate].label}: {SPECIAL_HOLIDAY_HOURS[bookingDate].timing}
+                  </span>
+                )}
               </div>
 
               <div className="space-y-1">

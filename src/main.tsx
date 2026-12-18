@@ -48,19 +48,18 @@ if (typeof window !== 'undefined') {
     document.head.appendChild(script);
   };
 
-  const scheduleGtagLoad = () => {
-    setTimeout(loadGtagScript, 6000);
-  };
-
-  if (document.readyState === 'complete') {
-    scheduleGtagLoad();
-  } else {
-    window.addEventListener('load', scheduleGtagLoad, { once: true });
+  if (hasConsent.analytics || hasConsent.marketing) {
+    const scheduleGtagLoad = () => {
+      setTimeout(loadGtagScript, 1500);
+    };
+    if (document.readyState === 'complete') {
+      scheduleGtagLoad();
+    } else {
+      window.addEventListener('load', scheduleGtagLoad, { once: true });
+    }
   }
 
-  ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach((evt) => {
-    window.addEventListener(evt, loadGtagScript, { once: true, passive: true });
-  });
+  window.addEventListener('clay_oven_consent_granted', loadGtagScript, { once: true });
 }
 
 createRoot(document.getElementById('root')!).render(

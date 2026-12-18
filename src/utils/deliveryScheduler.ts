@@ -44,6 +44,36 @@ export const DAY_NAMES: DayOfWeek[] = [
   'saturday'
 ];
 
+export const SPECIAL_HOLIDAY_HOURS: Record<string, { label: string; timing: string; delivery: { active: boolean; start: string; end: string } }> = {
+  '2026-12-25': {
+    label: 'Christmas Day (Fri 25 Dec)',
+    timing: '12:00 PM - 9:00 PM',
+    delivery: { active: true, start: '12:00', end: '21:00' },
+  },
+  '2026-12-26': {
+    label: "St. Stephen's Day (Sat 26 Dec)",
+    timing: '12:00 PM - 9:00 PM',
+    delivery: { active: true, start: '12:00', end: '21:00' },
+  },
+  '2026-12-27': {
+    label: 'Christmas Weekend (Sun 27 Dec)',
+    timing: '1:00 PM - 5:00 PM',
+    delivery: { active: true, start: '13:00', end: '17:00' },
+  },
+};
+
+export function toLocalDateKey(d: Date = new Date()): string {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function getEffectiveTimingForDate(regularTimingStr: string, targetDate: Date | string = new Date()): string {
+  const dateKey = typeof targetDate === 'string' ? targetDate.slice(0, 10) : toLocalDateKey(targetDate);
+  return SPECIAL_HOLIDAY_HOURS[dateKey]?.timing || regularTimingStr;
+}
+
 export function getDefaultDeliverySchedule(): DeliverySchedule {
   return {
     slot_interval_minutes: 30,
@@ -369,7 +399,8 @@ export interface TodayDeliveryStatus {
 
 export function getTodayDeliveryStatus(schedule: DeliverySchedule, now: Date = new Date()): TodayDeliveryStatus {
   const dayOfWeek = DAY_NAMES[now.getDay()];
-  const dayConfig = schedule.schedule[dayOfWeek] || { active: false, start: '16:30', end: '21:00' };
+  const holidayOverride = SPECIAL_HOLIDAY_HOURS[toLocalDateKey(now)]?.delivery;
+  const dayConfig = holidayOverride || schedule.schedule[dayOfWeek] || { active: false, start: '16:30', end: '21:00' };
 
   const activeDays = DAY_NAMES.filter((d) => schedule.schedule[d]?.active).map((d) => {
     return d.charAt(0).toUpperCase() + d.slice(1, 3);

@@ -404,9 +404,9 @@ The Royal Clay Oven`);
 
   // Business Basic Information States
   const [businessName, setBusinessName] = useState('THE ROYAL CLAY OVEN');
-  const [businessAddress, setBusinessAddress] = useState('Ballycasey Craft And Design Center, Shannon, County Clare V14 AW71');
-  const [businessMapsUrl, setBusinessMapsUrl] = useState('https://maps.google.com/?q=The+Royal+Clay+Oven+Ballycasey+Craft+And+Design+Center+Shannon+County+Clare+V14+AW71');
-  const [businessPhone, setBusinessPhone] = useState('086 020 3720');
+  const [businessAddress, setBusinessAddress] = useState('Ballycasey Craft and Design Centre, Shannon, County Clare V14 AW71');
+  const [businessMapsUrl, setBusinessMapsUrl] = useState('https://maps.google.com/?q=The+Royal+Clay+Oven+Ballycasey+Craft+And+Design+Centre+Shannon+County+Clare+V14+AW71');
+  const [businessPhone, setBusinessPhone] = useState('061 703 513');
   const [businessMobile, setBusinessMobile] = useState('089 489 9950');
   const [businessWhatsapp, setBusinessWhatsapp] = useState('089 489 9950');
   const [businessEmail, setBusinessEmail] = useState('sales@clayoven.ie');

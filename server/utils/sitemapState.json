@@ -1,14 +1,14 @@
 {
   "hashes": {
-    "/": "d2f8937661eaca618de871542e26200e345f1dcbd1e760425b2c4e12acbdedd4",
-    "/menu": "6496d2ba36ab655fbd1de193e13452f331261ef76eddcc9e4ddde308a788e736",
-    "/takeaway": "23a996b403be534d3e2f3a5fbf035fc41720c585f984c84f520302ddf775d3c8",
-    "/booking": "f17e0c15168e64446ed6e2d4f07f6a464bea5a7a7ce9048db78c73739b93061b"
+    "/": "531692edfbdb4a805d516e1edb39e46d7402d3673804da4a39666d5de8738693",
+    "/menu": "65e853aefbaf82baab1159fad8029ea520e91fbd27787762415c2080b68f3940",
+    "/takeaway": "e7008ea56d10624b8bf45743c7c7cc820277c2219be3051213c75deb0d01bd12",
+    "/booking": "da043a6f3704d8f0a4e02933fd86e649ce8893e60a69805edad62f3161166357"
   },
   "lastmod": {
-    "/": "2026-12-16",
-    "/menu": "2026-12-16",
-    "/takeaway": "2026-12-16",
-    "/booking": "2026-12-16"
+    "/": "2026-12-18",
+    "/menu": "2026-12-18",
+    "/takeaway": "2026-12-18",
+    "/booking": "2026-12-18"
   }
 }

@@ -16,6 +16,15 @@ export function CookieConsent() {
     }
   }, []);
 
+  React.useEffect(() => {
+    const openSettings = () => {
+      setShowSettings(true);
+      setIsVisible(true);
+    };
+    window.addEventListener('open_cookie_settings', openSettings);
+    return () => window.removeEventListener('open_cookie_settings', openSettings);
+  }, []);
+
   const updateConsent = (preferences: { analytics: boolean; marketing: boolean }) => {
     localStorage.setItem('clay_oven_cookie_consent', JSON.stringify(preferences));
     
@@ -26,6 +35,10 @@ export function CookieConsent() {
         ad_personalization: preferences.marketing ? 'granted' : 'denied',
         analytics_storage: preferences.analytics ? 'granted' : 'denied',
       });
+    }
+
+    if (preferences.analytics || preferences.marketing) {
+      window.dispatchEvent(new Event('clay_oven_consent_granted'));
     }
     
     setIsVisible(false);

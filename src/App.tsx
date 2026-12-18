@@ -9,7 +9,7 @@ import { HomeView } from './components/HomeView';
 import { CartItem, MenuItem, SelectedModifier } from './types';
 import { Plus, Minus, Trash2, X, ShoppingBag, Send, PhoneCall, MessageCircle, CookingPot, Home, Calendar, User } from 'lucide-react';
 import { CookieConsent } from './components/CookieConsent';
-import { getRouteMeta, TAB_TO_PATH } from './utils/seoMeta';
+import { getRouteMeta, TAB_TO_PATH, SOCIAL_LINKS } from './utils/seoMeta';
 
 // Dynamic imports of secondary views to keep initial mobile FCP/TBT lean
 const MenuView = React.lazy(() => import('./components/MenuView').then(m => ({ default: m.MenuView })));
@@ -67,9 +67,9 @@ export default function App() {
 
   const [businessInfo, setBusinessInfo] = React.useState({
     business_name: 'THE ROYAL CLAY OVEN',
-    address: 'Ballycasey Craft And Design Center, Shannon, County Clare V14 AW71',
-    maps_url: 'https://maps.google.com/?q=The+Royal+Clay+Oven+Ballycasey+Craft+And+Design+Center+Shannon+County+Clare+V14+AW71',
-    phone: '086 020 3720',
+    address: 'Ballycasey Craft and Design Centre, Shannon, County Clare V14 AW71',
+    maps_url: 'https://maps.google.com/?q=The+Royal+Clay+Oven+Ballycasey+Craft+And+Design+Centre+Shannon+County+Clare+V14+AW71',
+    phone: '061 703 513',
     mobile: '089 489 9950',
     whatsapp: '089 489 9950',
     email: 'sales@clayoven.ie'
@@ -84,9 +84,9 @@ export default function App() {
           const data = await res.json();
           setBusinessInfo({
             business_name: data.business_name || 'THE ROYAL CLAY OVEN',
-            address: data.address || 'Ballycasey Craft And Design Center, Shannon, County Clare V14 AW71',
-            maps_url: data.maps_url || 'https://maps.google.com/?q=The+Royal+Clay+Oven+Ballycasey+Craft+And+Design+Center+Shannon+County+Clare+V14+AW71',
-            phone: data.phone || '086 020 3720',
+            address: data.address || 'Ballycasey Craft and Design Centre, Shannon, County Clare V14 AW71',
+            maps_url: data.maps_url || 'https://maps.google.com/?q=The+Royal+Clay+Oven+Ballycasey+Craft+And+Design+Centre+Shannon+County+Clare+V14+AW71',
+            phone: data.phone || '061 703 513',
             mobile: data.mobile || '089 489 9950',
             whatsapp: data.whatsapp || '089 489 9950',
             email: data.email || 'sales@clayoven.ie'
@@ -580,6 +580,15 @@ export default function App() {
                   Book Event Layout
                 </a>
               </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new Event('open_cookie_settings'))}
+                  className="hover:text-brand-dark transition-colors uppercase cursor-pointer text-left"
+                >
+                  Cookie Settings
+                </button>
+              </li>
             </ul>
           </div>
 
@@ -602,6 +611,25 @@ export default function App() {
               <span>Phone: <a href={`tel:${businessInfo.phone.replace(/\s+/g, '')}`} className="hover:text-brand-accent transition-colors">{businessInfo.phone}</a></span>
               <span>Mobile: <a href={`tel:${businessInfo.mobile.replace(/\s+/g, '')}`} className="hover:text-brand-accent transition-colors">{businessInfo.mobile}</a></span>
             </div>
+          </div>
+
+          {/* Social Profiles */}
+          <div className="md:col-span-2 space-y-3 font-mono text-sm text-left">
+            <span className="font-bold text-brand-dark tracking-wider block uppercase text-sm">
+              FOLLOW US
+            </span>
+            <ul className="space-y-1.5 text-brand-muted uppercase">
+              <li>
+                <a href={SOCIAL_LINKS.instagram} target="_blank" rel="noopener noreferrer" className="hover:text-brand-accent transition-colors">
+                  Instagram
+                </a>
+              </li>
+              <li>
+                <a href={SOCIAL_LINKS.facebook} target="_blank" rel="noopener noreferrer" className="hover:text-brand-accent transition-colors">
+                  Facebook
+                </a>
+              </li>
+            </ul>
           </div>
 
         </div>

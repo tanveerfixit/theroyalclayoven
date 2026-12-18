@@ -25,7 +25,7 @@ async function createIndexIfNotExists(connection, tableName, indexName, columnsS
   }
 }
 
-const TARGET_SCHEMA_VERSION = 8;
+const TARGET_SCHEMA_VERSION = 9;
 
 export async function runMigrations(pool) {
   try {
@@ -179,21 +179,32 @@ export async function runMigrations(pool) {
         VALUES (?, ?, ?, ?, ?, ?, ?)
       `, [
         'THE ROYAL CLAY OVEN',
-        'Ballycasey Craft And Design Center, Shannon, County Clare V14 AW71',
-        'https://maps.google.com/?q=The+Royal+Clay+Oven+Ballycasey+Craft+And+Design+Center+Shannon+County+Clare+V14+AW71',
+        'Ballycasey Craft and Design Centre, Shannon, County Clare V14 AW71',
+        'https://maps.google.com/?q=The+Royal+Clay+Oven+Ballycasey+Craft+And+Design+Centre+Shannon+County+Clare+V14+AW71',
         '061 703 513',
-        '086 020 3720',
-        '086 020 3720',
+        '089 489 9950',
+        '089 489 9950',
         'sales@clayoven.ie'
       ]);
     } else {
       const current = bizRows[0];
-      if (current.phone === '086 020 3720' && current.mobile === '089 489 9950') {
+      const normalizedAddress = String(current.address || '').replace(/\bDesign Center\b/gi, 'Design Centre');
+      const normalizedMapsUrl = String(current.maps_url || '').replace(/Design\+Center/gi, 'Design+Centre');
+      const nextPhone = (!current.phone || current.phone === '086 020 3720' || current.phone === '061 703 636') ? '061 703 513' : current.phone;
+      const nextMobile = (!current.mobile || current.mobile === '086 020 3720') ? '089 489 9950' : current.mobile;
+      const nextWhatsapp = (!current.whatsapp || current.whatsapp === '086 020 3720') ? '089 489 9950' : current.whatsapp;
+      if (
+        normalizedAddress !== current.address ||
+        normalizedMapsUrl !== current.maps_url ||
+        nextPhone !== current.phone ||
+        nextMobile !== current.mobile ||
+        nextWhatsapp !== current.whatsapp
+      ) {
         await connection.query(`
           UPDATE business_info 
-          SET phone = ?, mobile = ?, whatsapp = ?
+          SET address = ?, maps_url = ?, phone = ?, mobile = ?, whatsapp = ?
           WHERE id = ?
-        `, ['061 703 513', '086 020 3720', '086 020 3720', current.id]);
+        `, [normalizedAddress, normalizedMapsUrl, nextPhone, nextMobile, nextWhatsapp, current.id]);
       }
     }
 

@@ -276,10 +276,10 @@ router.put('/api/admin/orders/:id/status', requireAdmin, async (req, res) => {
                     <p style="margin: 0; font-size: 14px; color: #4A5568;">${escapeHtml(reasonText)}</p>
                   </div>
 
-                  <p style="font-size: 13px; line-height: 1.5; color: #666;">If you have any questions or would like to speak directly with our team, please do not hesitate to contact us by phone at <strong>061 703 513</strong> or WhatsApp <strong>086 020 3720</strong>.</p>
+                  <p style="font-size: 13px; line-height: 1.5; color: #666;">If you have any questions or would like to speak directly with our team, please do not hesitate to contact us by phone at <strong>061 703 513</strong> or WhatsApp <strong>089 489 9950</strong>.</p>
                   
                   <div style="margin-top: 30px; padding-top: 15px; border-top: 1px solid #eee; text-align: center; font-size: 12px; color: #999;">
-                    The Royal Clay Oven &bull; Ballycasey Craft & Design Center, Shannon, Co. Clare
+                    The Royal Clay Oven &bull; Ballycasey Craft & Design Centre, Shannon, Co. Clare
                   </div>
                 </div>
               `

@@ -15,6 +15,7 @@ import {
   parseDeliverySchedule,
   getStoreOperatingStatus,
   getTakeawayTimeOptions,
+  getEffectiveTimingForDate,
   getTodayDeliveryStatus,
   getTodayDeliveryTimeOptions,
   DeliveryZone,
@@ -79,7 +80,7 @@ export const OrderView: React.FC<OrderViewProps> = ({
   const [deliveryChargesSetting, setDeliveryChargesSetting] = React.useState(parseFloat(localStorage.getItem('clay_oven_delivery_charges') || '3.00'));
 
   const [businessInfo, setBusinessInfo] = React.useState({
-    phone: parentBusinessInfo.phone || '086 020 3720',
+    phone: parentBusinessInfo.phone || '061 703 513',
   });
 
   React.useEffect(() => {
@@ -854,12 +855,13 @@ export const OrderView: React.FC<OrderViewProps> = ({
     [deliveryStatusToday]
   );
 
-  // Today's operating hours and Takeaway time options
+  // Today's operating hours and Takeaway time options (applying Christmas special hours if applicable)
   const todayDayName = DAY_NAMES[new Date().getDay()];
-  const todayTimingStr =
+  const regularTodayTimingStr =
     (storeSettings && storeSettings[`clay_oven_timing_${todayDayName}`]) ||
     localStorage.getItem(`clay_oven_timing_${todayDayName}`) ||
     '4:00 PM - 9:00 PM';
+  const todayTimingStr = getEffectiveTimingForDate(regularTodayTimingStr);
   const storeStatus = React.useMemo(() => getStoreOperatingStatus(todayTimingStr), [todayTimingStr]);
   const takeawayTimeOptions = React.useMemo(() => getTakeawayTimeOptions(todayTimingStr), [todayTimingStr]);
 

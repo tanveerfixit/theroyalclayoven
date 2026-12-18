@@ -1,5 +1,5 @@
 import { MENU_ITEMS as FALLBACK_MENU_ITEMS, CATEGORIES as FALLBACK_CATEGORIES } from '../src/data/menuData.js';
-import { getRouteMeta, SITE_ORIGIN } from '../src/utils/seoMeta.js';
+import { getRouteMeta, SITE_ORIGIN, CHRISTMAS_HOURS, HOME_FAQS, SOCIAL_LINKS } from '../src/utils/seoMeta.js';
 
 const SSR_CACHE_TTL = 30_000;
 let ssrDataCache = null;
@@ -26,12 +26,12 @@ export function safeJsonLd(obj) {
 function getDefaultBusinessInfo() {
   return {
     business_name: 'THE ROYAL CLAY OVEN',
-    address: 'Ballycasey Craft And Design Center, Shannon, County Clare V14 AW71',
+    address: 'Ballycasey Craft and Design Centre, Shannon, County Clare V14 AW71',
     maps_url:
-      'https://maps.google.com/?q=The+Royal+Clay+Oven+Ballycasey+Craft+And+Design+Center+Shannon+County+Clare+V14+AW71',
+      'https://maps.google.com/?q=The+Royal+Clay+Oven+Ballycasey+Craft+And+Design+Centre+Shannon+County+Clare+V14+AW71',
     phone: '061 703 513',
-    mobile: '086 020 3720',
-    whatsapp: '086 020 3720',
+    mobile: '089 489 9950',
+    whatsapp: '089 489 9950',
     email: 'sales@clayoven.ie',
   };
 }
@@ -215,6 +215,13 @@ function renderSsrFooter(businessInfo) {
             <span>Mobile: <a href="tel:${mobileHref}">${escapeHtml(businessInfo.mobile)}</a></span>
           </div>
         </div>
+        <div class="md:col-span-2 space-y-3 font-mono text-sm text-left">
+          <span class="font-bold text-brand-dark tracking-wider block uppercase text-sm">FOLLOW US</span>
+          <ul class="space-y-1.5 text-brand-muted uppercase">
+            <li><a href="${escapeHtml(SOCIAL_LINKS.instagram)}" target="_blank" rel="noopener noreferrer" class="hover:text-brand-accent transition-colors">Instagram</a></li>
+            <li><a href="${escapeHtml(SOCIAL_LINKS.facebook)}" target="_blank" rel="noopener noreferrer" class="hover:text-brand-accent transition-colors">Facebook</a></li>
+          </ul>
+        </div>
       </div>
     </footer>
   `;
@@ -343,12 +350,45 @@ function renderHomeSsr(data) {
             <div>FRIDAY: ${escapeHtml(timings.friday)}</div>
             <div>SATURDAY: ${escapeHtml(timings.saturday)}</div>
             <div>SUNDAY: ${escapeHtml(timings.sunday)}</div>
+            <div class="mt-2 p-2.5 bg-emerald-50/70 border border-emerald-700/20 rounded-lg text-xs">
+              <div class="font-bold text-emerald-800 uppercase">Christmas Hours (25–27 Dec)</div>
+              ${CHRISTMAS_HOURS.map((c) => `<div>${escapeHtml(c.label)}: <strong>${escapeHtml(c.time)}</strong></div>`).join('')}
+            </div>
             <div class="text-brand-accent font-bold">${escapeHtml(timings.offset)}</div>
           </div>
           <div class="p-8 space-y-4 bg-brand-dark text-brand-beige">
             <h3 class="font-serif text-2xl font-bold">Outdoor Catering &amp; Private Hall</h3>
             <p class="text-sm text-brand-beige/80">Host your family functions, birthdays, corporate retreats or in-house celebrations of up to 50 guests.</p>
             <a href="/booking" class="inline-block w-full text-center bg-brand-accent text-white py-3.5 text-sm font-mono font-bold uppercase">Inquire Event Space</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12">
+        <div class="bg-white rounded-2xl border border-brand-dark/[0.08] p-6 sm:p-8 space-y-4">
+          <span class="font-mono text-xs tracking-widest text-brand-accent uppercase font-bold block">LOCAL DELIVERY &amp; COLLECTION</span>
+          <h2 class="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-brand-dark">Serving Shannon, Shannon Airport &amp; County Clare</h2>
+          <p class="text-sm text-brand-muted leading-relaxed">Located at Ballycasey Craft and Design Centre just 5 minutes from Shannon Airport and the N19/M18 corridor between Ennis and Limerick, we offer hot takeaway collection and local delivery across Shannon Town (Ballycasey, Drumgeely, Tullyvarraga, Smithstown), Bunratty, Newmarket-on-Fergus, Sixmilebridge, and Cratloe.</p>
+          <div class="flex flex-wrap gap-3">
+            <a href="/takeaway" class="bg-brand-dark text-white text-xs font-bold uppercase px-5 py-2.5 rounded-full">Order Online</a>
+            <a href="${escapeHtml(businessInfo.maps_url)}" class="bg-brand-beige text-brand-dark text-xs font-bold uppercase px-5 py-2.5 rounded-full border border-brand-dark/10">Directions on Google Maps</a>
+            <a href="${escapeHtml(SOCIAL_LINKS.instagram)}" target="_blank" rel="noopener noreferrer" class="text-xs font-mono font-bold uppercase text-brand-dark px-3 py-2.5">Instagram</a>
+            <a href="${escapeHtml(SOCIAL_LINKS.facebook)}" target="_blank" rel="noopener noreferrer" class="text-xs font-mono font-bold uppercase text-brand-dark px-3 py-2.5">Facebook</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12">
+        <div class="bg-white rounded-2xl border border-brand-dark/[0.08] p-6 sm:p-8 space-y-4">
+          <span class="font-mono text-xs tracking-widest text-brand-accent uppercase font-bold block">FREQUENTLY ASKED QUESTIONS</span>
+          <h2 class="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-brand-dark">Halal, Allergens, Hours &amp; Delivery Info</h2>
+          <div class="divide-y divide-brand-dark/10">
+            ${HOME_FAQS.map((faq) => `
+              <details class="py-3">
+                <summary class="cursor-pointer font-semibold text-brand-dark">${escapeHtml(faq.question)}</summary>
+                <p class="mt-2 text-sm text-brand-muted leading-relaxed">${escapeHtml(faq.answer)}</p>
+              </details>
+            `).join('')}
           </div>
         </div>
       </section>
@@ -465,6 +505,7 @@ function renderBookingSsr(data) {
         <h2 class="font-serif text-xl font-bold text-brand-dark">Opening Hours &amp; Direct Contact</h2>
         <p>Monday – Friday: ${escapeHtml(settings.clay_oven_timing_monday || '4:00 PM - 9:00 PM')}</p>
         <p>Saturday: ${escapeHtml(settings.clay_oven_timing_saturday || '12:00 PM - 9:00 PM')} &bull; Sunday: ${escapeHtml(settings.clay_oven_timing_sunday || '10:00 AM - 6:00 PM')}</p>
+        <p>Christmas Hours (25–27 Dec): Fri &amp; Sat 12:00 PM - 9:00 PM &bull; Sun 1:00 PM - 5:00 PM</p>
         <p>Phone: <a href="tel:${escapeHtml(String(businessInfo.phone || '').replace(/\s+/g, ''))}">${escapeHtml(businessInfo.phone)}</a> &bull; Mobile: <a href="tel:${escapeHtml(String(businessInfo.mobile || '').replace(/\s+/g, ''))}">${escapeHtml(businessInfo.mobile)}</a></p>
         <div class="pt-2 flex flex-wrap gap-3">
           <a href="/menu" class="px-5 py-2.5 rounded-full bg-brand-beige text-brand-dark text-xs font-bold uppercase">View Menu</a>
